@@ -1,0 +1,10 @@
+{
+  "name": "get-home-data",
+  "version": "1.0.0",
+  "description": "首页倒计时数据",
+  "main": "index.js",
+  "dependencies": {
+    "token": "file:../common/token",
+    "date": "file:../common/date"
+  }
+}

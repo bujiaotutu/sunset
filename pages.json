@@ -1,0 +1,87 @@
+{
+  "pages": [
+    {
+      "path": "pages/login/login",
+      "style": {
+        "navigationBarTitleText": "余生",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/setup/setup",
+      "style": {
+        "navigationBarTitleText": "设置生日",
+        "navigationBarBackgroundColor": "#17171F",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "余生",
+        "navigationBarBackgroundColor": "#17171F",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/create/create",
+      "style": {
+        "navigationBarTitleText": "今日留声",
+        "navigationBarBackgroundColor": "#17171F",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/timeline/timeline",
+      "style": {
+        "navigationBarTitleText": "时光轴",
+        "navigationBarBackgroundColor": "#17171F",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/detail/detail",
+      "style": {
+        "navigationBarTitleText": "那一天",
+        "navigationBarBackgroundColor": "#17171F",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/settings/settings",
+      "style": {
+        "navigationBarTitleText": "设置",
+        "navigationBarBackgroundColor": "#17171F",
+        "navigationBarTextStyle": "white"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "余生",
+    "navigationBarBackgroundColor": "#17171F",
+    "backgroundColor": "#17171F",
+    "backgroundColorTop": "#17171F",
+    "backgroundColorBottom": "#17171F"
+  },
+  "tabBar": {
+    "color": "#70707E",
+    "selectedColor": "#F5F5F8",
+    "backgroundColor": "#17171F",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "倒计时"
+      },
+      {
+        "pagePath": "pages/timeline/timeline",
+        "text": "时光轴"
+      },
+      {
+        "pagePath": "pages/settings/settings",
+        "text": "设置"
+      }
+    ]
+  }
+}

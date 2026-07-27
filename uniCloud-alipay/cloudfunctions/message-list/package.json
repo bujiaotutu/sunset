@@ -1,0 +1,10 @@
+{
+  "name": "message-list",
+  "version": "1.0.0",
+  "description": "消息时光轴列表",
+  "main": "index.js",
+  "dependencies": {
+    "token": "file:../common/token",
+    "date": "file:../common/date"
+  }
+}

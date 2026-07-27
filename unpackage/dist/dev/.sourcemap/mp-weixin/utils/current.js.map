@@ -1,0 +1,1 @@
+{"version":3,"file":"current.js","sources":["utils/current.js"],"sourcesContent":["// 页面间传递当前选中的消息对象（时光轴 -> 详情）\nlet _current = null\n\nexport function setCurrentMessage(m) {\n  _current = m\n}\n\nexport function getCurrentMessage() {\n  return _current\n}\n"],"names":[],"mappings":";AACA,IAAI,WAAW;AAER,SAAS,kBAAkB,GAAG;AACnC,aAAW;AACb;AAEO,SAAS,oBAAoB;AAClC,SAAO;AACT;;;"}

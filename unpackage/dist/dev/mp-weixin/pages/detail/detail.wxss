@@ -1,0 +1,120 @@
+.detail-page.data-v-eca06f3c {
+  min-height: 100vh;
+  padding: 60rpx 60rpx 80rpx;
+  background: transparent;
+}
+.head.data-v-eca06f3c {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.date.data-v-eca06f3c {
+  font-size: 40rpx;
+  color: var(--text);
+  font-weight: 500;
+}
+.type.data-v-eca06f3c {
+  font-size: 22rpx;
+  padding: 4rpx 16rpx;
+  border-radius: 20rpx;
+  color: var(--text-2);
+  background: var(--surface-2);
+}
+.type.audio.data-v-eca06f3c {
+  color: var(--accent);
+}
+.content.data-v-eca06f3c {
+  margin-top: 60rpx;
+  font-size: 36rpx;
+  line-height: 1.9;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+.locked-box.data-v-eca06f3c {
+  margin-top: 120rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.locked-icon.data-v-eca06f3c {
+  font-size: 80rpx;
+}
+.locked-text.data-v-eca06f3c {
+  margin-top: 30rpx;
+  font-size: 32rpx;
+  color: var(--text-2);
+}
+.locked-sub.data-v-eca06f3c {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  color: var(--text-3);
+}
+.audio-player.data-v-eca06f3c {
+  margin-top: 80rpx;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 40rpx;
+  display: flex;
+  align-items: center;
+  gap: 28rpx;
+}
+.play-btn.data-v-eca06f3c {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #1A1206;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  flex-shrink: 0;
+}
+.wave.data-v-eca06f3c {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  height: 60rpx;
+}
+.bar.data-v-eca06f3c {
+  flex: 1;
+  background: var(--accent);
+  border-radius: 4rpx;
+  transition: height 0.2s, opacity 0.2s;
+}
+.dur.data-v-eca06f3c {
+  font-size: 26rpx;
+  color: var(--text-2);
+  flex-shrink: 0;
+}
+.foot-info.data-v-eca06f3c {
+  margin-top: 100rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.fi-text.data-v-eca06f3c {
+  font-size: 26rpx;
+  color: var(--text-3);
+}
+.fi-sub.data-v-eca06f3c {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: var(--text-3);
+}
+.empty.data-v-eca06f3c {
+  margin-top: 240rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.empty-title.data-v-eca06f3c {
+  font-size: 32rpx;
+  color: var(--text-2);
+}
+.empty-sub.data-v-eca06f3c {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  color: var(--text-3);
+}

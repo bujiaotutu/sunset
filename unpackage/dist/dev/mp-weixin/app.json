@@ -1,0 +1,40 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/setup/setup",
+    "pages/index/index",
+    "pages/create/create",
+    "pages/timeline/timeline",
+    "pages/detail/detail",
+    "pages/settings/settings"
+  ],
+  "window": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "余生",
+    "navigationBarBackgroundColor": "#17171F",
+    "backgroundColor": "#17171F",
+    "backgroundColorTop": "#17171F",
+    "backgroundColorBottom": "#17171F"
+  },
+  "tabBar": {
+    "color": "#70707E",
+    "selectedColor": "#F5F5F8",
+    "backgroundColor": "#17171F",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "倒计时"
+      },
+      {
+        "pagePath": "pages/timeline/timeline",
+        "text": "时光轴"
+      },
+      {
+        "pagePath": "pages/settings/settings",
+        "text": "设置"
+      }
+    ]
+  },
+  "usingComponents": {}
+}

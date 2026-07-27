@@ -1,0 +1,10 @@
+{
+  "name": "user-login",
+  "version": "1.0.0",
+  "description": "微信登录 + 首次自动注册",
+  "main": "index.js",
+  "dependencies": {
+    "config": "file:../common/config",
+    "token": "file:../common/token"
+  }
+}

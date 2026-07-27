@@ -1,0 +1,116 @@
+.index-page.data-v-1cf27b2a {
+  min-height: 100vh;
+  padding: 140rpx 60rpx 60rpx;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+}
+.count.data-v-1cf27b2a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 40rpx;
+}
+.count-label.data-v-1cf27b2a {
+  font-size: 28rpx;
+  color: var(--text-2);
+  letter-spacing: 4rpx;
+}
+.count-num.data-v-1cf27b2a {
+  margin-top: 20rpx;
+  display: flex;
+  align-items: baseline;
+}
+.num.data-v-1cf27b2a {
+  font-size: 140rpx;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.unit.data-v-1cf27b2a {
+  font-size: 40rpx;
+  color: var(--text-2);
+  margin-left: 12rpx;
+}
+.count-sub.data-v-1cf27b2a {
+  margin-top: 28rpx;
+  font-size: 26rpx;
+  color: var(--text-2);
+}
+.bar.data-v-1cf27b2a {
+  margin-top: 60rpx;
+  width: 100%;
+  height: 8rpx;
+  border-radius: 4rpx;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.bar-fill.data-v-1cf27b2a {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4rpx;
+  transition: width 0.6s ease;
+}
+.bar-cap.data-v-1cf27b2a {
+  margin-top: 20rpx;
+  font-size: 24rpx;
+  color: var(--text-3);
+}
+.card.data-v-1cf27b2a {
+  margin-top: 80rpx;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 44rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+}
+.card-title.data-v-1cf27b2a {
+  font-size: 32rpx;
+  color: var(--text);
+  font-weight: 500;
+}
+.card-sub.data-v-1cf27b2a {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+.card-action.data-v-1cf27b2a {
+  margin-top: 28rpx;
+  font-size: 28rpx;
+  color: var(--accent);
+}
+.card-action.done.data-v-1cf27b2a {
+  color: var(--text-3);
+}
+.quick.data-v-1cf27b2a {
+  margin-top: 40rpx;
+  display: flex;
+  gap: 24rpx;
+}
+.quick-item.data-v-1cf27b2a {
+  flex: 1;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 36rpx 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.quick-num.data-v-1cf27b2a {
+  font-size: 44rpx;
+  color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.quick-unit.data-v-1cf27b2a {
+  font-size: 24rpx;
+  color: var(--text-2);
+  margin-left: 4rpx;
+}
+.quick-label.data-v-1cf27b2a {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: var(--text-3);
+}

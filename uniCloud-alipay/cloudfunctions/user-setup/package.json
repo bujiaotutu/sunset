@@ -1,0 +1,9 @@
+{
+  "name": "user-setup",
+  "version": "1.0.0",
+  "description": "设置出生日期（仅一次）",
+  "main": "index.js",
+  "dependencies": {
+    "token": "file:../common/token"
+  }
+}

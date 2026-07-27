@@ -1,0 +1,9 @@
+{
+  "name": "user-settings",
+  "version": "1.0.0",
+  "description": "更新时间锁年数",
+  "main": "index.js",
+  "dependencies": {
+    "token": "file:../common/token"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "bsonType": "object",
+  "required": ["uid", "date", "type"],
+  "properties": {
+    "_id": {
+      "description": "消息ID，系统自动生成"
+    },
+    "uid": {
+      "bsonType": "string",
+      "description": "所属用户ID",
+      "foreignKey": "users._id"
+    },
+    "uid_date": {
+      "bsonType": "string",
+      "description": "uid + '_' + date 复合唯一键，保证每日一条",
+      "unique": true
+    },
+    "date": {
+      "bsonType": "string",
+      "description": "记录日期 YYYY-MM-DD（北京时间）"
+    },
+    "type": {
+      "bsonType": "string",
+      "description": "消息类型",
+      "enum": ["text", "audio"]
+    },
+    "content": {
+      "bsonType": "string",
+      "description": "文字内容（type=text 时）",
+      "maxLength": 500
+    },
+    "audio_file_id": {
+      "bsonType": "string",
+      "description": "云存储文件ID（type=audio 时），cloud:// 协议"
+    },
+    "audio_duration": {
+      "bsonType": "int",
+      "description": "音频时长（秒）",
+      "defaultValue": 0,
+      "minimum": 0
+    },
+    "create_time": {
+      "bsonType": "long",
+      "description": "创建时间戳",
+      "minimum": 0
+    },
+    "unlock_time": {
+      "bsonType": "long",
+      "description": "解锁时间戳 = create_time + lock_years",
+      "minimum": 0
+    }
+  }
+}

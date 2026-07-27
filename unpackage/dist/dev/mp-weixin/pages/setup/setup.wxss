@@ -1,0 +1,69 @@
+.setup-page.data-v-2c0595d1 {
+  min-height: 100vh;
+  padding: 160rpx 60rpx 100rpx;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+}
+.head.data-v-2c0595d1 {
+  display: flex;
+  flex-direction: column;
+}
+.title.data-v-2c0595d1 {
+  font-size: 48rpx;
+  font-weight: 500;
+  color: var(--text);
+  letter-spacing: 2rpx;
+}
+.sub.data-v-2c0595d1 {
+  margin-top: 24rpx;
+  font-size: 26rpx;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+.picker-wrap.data-v-2c0595d1 {
+  margin-top: 100rpx;
+  display: block;
+}
+.picker-card.data-v-2c0595d1 {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 40rpx 36rpx;
+  display: flex;
+  flex-direction: column;
+}
+.picker-label.data-v-2c0595d1 {
+  font-size: 24rpx;
+  color: var(--text-3);
+  letter-spacing: 2rpx;
+}
+.picker-value.data-v-2c0595d1 {
+  margin-top: 16rpx;
+  font-size: 44rpx;
+  color: var(--text);
+  font-weight: 500;
+}
+.picker-value.placeholder.data-v-2c0595d1 {
+  color: var(--text-3);
+  font-weight: 400;
+}
+.foot.data-v-2c0595d1 {
+  margin-top: auto;
+}
+.confirm-btn.data-v-2c0595d1 {
+  width: 100%;
+  height: 92rpx;
+  line-height: 92rpx;
+  border-radius: 46rpx;
+  background: var(--accent);
+  color: #1A1206;
+  font-size: 30rpx;
+  font-weight: 500;
+}
+.confirm-btn.disabled.data-v-2c0595d1 {
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+.confirm-hover.data-v-2c0595d1 {
+  opacity: 0.85;
+}

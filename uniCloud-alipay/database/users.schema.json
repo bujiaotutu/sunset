@@ -1,0 +1,54 @@
+{
+  "bsonType": "object",
+  "required": ["openid"],
+  "properties": {
+    "_id": {
+      "description": "用户ID，系统自动生成"
+    },
+    "openid": {
+      "bsonType": "string",
+      "description": "微信 openid，唯一",
+      "unique": true,
+      "trim": true
+    },
+    "unionid": {
+      "bsonType": "string",
+      "description": "微信 unionid（多端同主体时存在）"
+    },
+    "nickname": {
+      "bsonType": "string",
+      "description": "微信昵称"
+    },
+    "avatar": {
+      "bsonType": "string",
+      "description": "微信头像 URL"
+    },
+    "birth_date": {
+      "bsonType": "long",
+      "description": "出生日期时间戳（毫秒），仅能设置一次",
+      "minimum": 0
+    },
+    "lock_years": {
+      "bsonType": "int",
+      "description": "时间锁年数，默认 1",
+      "defaultValue": 1,
+      "minimum": 1,
+      "maximum": 10
+    },
+    "is_initialized": {
+      "bsonType": "bool",
+      "description": "是否已完成生日初始化",
+      "defaultValue": false
+    },
+    "create_date": {
+      "bsonType": "long",
+      "description": "注册时间",
+      "minimum": 0
+    },
+    "update_date": {
+      "bsonType": "long",
+      "description": "更新时间",
+      "minimum": 0
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "message-create",
+  "version": "1.0.0",
+  "description": "创建每日消息（录音/文字）",
+  "main": "index.js",
+  "dependencies": {
+    "token": "file:../common/token",
+    "date": "file:../common/date"
+  }
+}

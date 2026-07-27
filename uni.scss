@@ -1,0 +1,18 @@
+/* 余生 · 全局 SCSS 变量（仅在使用 lang="scss" 时才会被自动注入）
+ *
+ * ⚠️ 运行时 CSS 变量（--bg / --accent 等）定义在 App.vue 的全局 <style> 中，
+ *    因为 uni.scss 只会被 <style lang="scss"> 代码块自动引入，
+ *    普通 <style> 不会加载它。若后续某页面改用 lang="scss"，可在此引用下列变量。 */
+
+$bg: #17171F;
+$surface: #22222E;
+$surface-2: #2B2B3A;
+$text: #F5F5F8;
+$text-2: #B0B0BC;
+$text-3: #70707E;
+$accent: #E2B86A;
+$accent-2: #F0CE8C;
+$danger: #E88080;
+$border: rgba(255, 255, 255, 0.12);
+$radius: 16px;
+$radius-sm: 10px;
