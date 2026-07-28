@@ -24,7 +24,6 @@ const _sfc_main = {
     this.hasMore = true;
     this.refreshing = true;
     this.loadList(true).then(() => {
-      common_vendor.index.stopPullDownRefresh();
       this.refreshing = false;
     });
   },
@@ -77,7 +76,7 @@ if (!Math) {
 function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
   return common_vendor.e({
     a: $data.list.length === 0 && !$data.loading
-  }, $data.list.length === 0 && !$data.loading ? {} : {}, {
+  }, $data.list.length === 0 && !$data.loading ? {} : common_vendor.e({
     b: common_vendor.f($data.list, (item, k0, i0) => {
       return common_vendor.e({
         a: common_vendor.t($options.formatDateCn(item.date)),
@@ -102,8 +101,11 @@ function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
     }),
     c: $data.loading
   }, $data.loading ? {} : !$data.hasMore && $data.list.length > 0 ? {} : {}, {
-    d: !$data.hasMore && $data.list.length > 0
-  });
+    d: !$data.hasMore && $data.list.length > 0,
+    e: $data.refreshing,
+    f: common_vendor.o((...args) => _ctx.onPullDownRefresh && _ctx.onPullDownRefresh(...args), "6b"),
+    g: common_vendor.o((...args) => _ctx.onReachBottom && _ctx.onReachBottom(...args), "da")
+  }));
 }
 const MiniProgramPage = /* @__PURE__ */ common_vendor._export_sfc(_sfc_main, [["render", _sfc_render], ["__scopeId", "data-v-2b993690"]]);
 wx.createPage(MiniProgramPage);

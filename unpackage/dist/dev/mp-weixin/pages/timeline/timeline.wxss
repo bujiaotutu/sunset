@@ -1,7 +1,13 @@
 .timeline-page.data-v-2b993690 {
-  min-height: 100vh;
+  height: 100vh;
+  box-sizing: border-box;
+  overflow: hidden;
   padding: 30rpx 40rpx 60rpx;
   background: transparent;
+}
+.tl-scroll.data-v-2b993690 {
+  height: 100%;
+  -webkit-overflow-scrolling: touch;
 }
 .empty.data-v-2b993690 {
   margin-top: 200rpx;

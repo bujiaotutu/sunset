@@ -5,34 +5,45 @@
       <text class="empty-sub">从倒计时页，留下第一条吧</text>
     </view>
 
-    <view
-      v-for="item in list"
-      :key="item.id"
-      class="msg-card"
-      :class="{ locked: item.isLocked }"
-      @click="onTap(item)"
+    <scroll-view
+      v-else
+      class="tl-scroll"
+      scroll-y
+      :refresher-enabled="true"
+      :refresher-triggered="refreshing"
+      @refresherrefresh="onPullDownRefresh"
+      @scrolltolower="onReachBottom"
     >
-      <view class="msg-top">
-        <text class="msg-date">{{ formatDateCn(item.date) }}</text>
-        <text class="msg-type" :class="item.type">{{ item.type === 'audio' ? '语音' : (item.type === 'video' ? '视频' : '文字') }}</text>
+      <view
+        v-for="item in list"
+        :key="item.id"
+        class="msg-card"
+        :class="{ locked: item.isLocked }"
+        @click="onTap(item)"
+      >
+        <view class="msg-top">
+          <text class="msg-date">{{ formatDateCn(item.date) }}</text>
+          <text class="msg-type" :class="item.type">{{ item.type === 'audio' ? '语音' : (item.type === 'video' ? '视频' : '文字') }}</text>
+        </view>
+
+        <block v-if="item.isLocked">
+          <text class="msg-locked">🔒 {{ item.unlockDateStr }} 解锁</text>
+        </block>
+        <block v-else-if="item.type === 'text'">
+          <text class="msg-text">{{ item.content }}</text>
+        </block>
+        <block v-else-if="item.type === 'video'">
+          <text class="msg-video">▦ 一段 {{ item.videoDuration }}″ 的视频</text>
+        </block>
+        <block v-else>
+          <text class="msg-audio">♪ 一段 {{ item.audioDuration }}″ 的语音</text>
+        </block>
       </view>
 
-      <block v-if="item.isLocked">
-        <text class="msg-locked">🔒 {{ item.unlockDateStr }} 解锁</text>
-      </block>
-      <block v-else-if="item.type === 'text'">
-        <text class="msg-text">{{ item.content }}</text>
-      </block>
-      <block v-else-if="item.type === 'video'">
-        <text class="msg-video">▦ 一段 {{ item.videoDuration }}″ 的视频</text>
-      </block>
-      <block v-else>
-        <text class="msg-audio">♪ 一段 {{ item.audioDuration }}″ 的语音</text>
-      </block>
-    </view>
+      <view v-if="loading" class="load-more">加载中…</view>
+      <view v-else-if="!hasMore && list.length > 0" class="load-more">— 没有更多了 —</view>
+    </scroll-view>
 
-    <view v-if="loading" class="load-more">加载中…</view>
-    <view v-else-if="!hasMore && list.length > 0" class="load-more">— 没有更多了 —</view>
     <app-dialog />
   </view>
 </template>
@@ -64,7 +75,7 @@ export default {
     this.hasMore = true
     this.refreshing = true
     this.loadList(true).then(() => {
-      uni.stopPullDownRefresh()
+      // scroll-view 的 refresher 由 :refresher-triggered 控制，加载完成后置 false 即收起
       this.refreshing = false
     })
   },
@@ -107,9 +118,16 @@ export default {
 
 <style scoped>
 .timeline-page {
-  min-height: 100vh;
+  height: 100vh;
+  box-sizing: border-box;
+  overflow: hidden;
   padding: 30rpx 40rpx 60rpx;
   background: transparent;
+}
+
+.tl-scroll {
+  height: 100%;
+  -webkit-overflow-scrolling: touch;
 }
 
 .empty {

@@ -40,7 +40,7 @@
     </view>
 
     <view class="logout" @click="onLogout">
-      <text>退出登录（账号保留）</text>
+      <text>退出登录</text>
     </view>
 
     <text class="version">尽薪 v1.0.0</text>
