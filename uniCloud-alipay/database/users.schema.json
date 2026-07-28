@@ -35,6 +35,11 @@
       "minimum": 1,
       "maximum": 10
     },
+    "bypass_lock": {
+      "bsonType": "bool",
+      "description": "测试模式：跳过时间锁限制（仅用于调试），默认 false",
+      "defaultValue": false
+    },
     "is_initialized": {
       "bsonType": "bool",
       "description": "是否已完成生日初始化",

@@ -8,16 +8,24 @@ exports.main = async (event) => {
     return { code: 401, message: '登录态失效，请重新登录' }
   }
 
+  const users = db.collection('users')
+  const updateData = { update_date: Date.now() }
+
   const lockYears = parseInt(event.lockYears)
-  if (isNaN(lockYears) || lockYears < 1 || lockYears > 10) {
-    return { code: -1, message: '时间锁年数需在 1-10 之间' }
+  if (!isNaN(lockYears) && lockYears >= 1 && lockYears <= 10) {
+    updateData.lock_years = lockYears
   }
 
-  const users = db.collection('users')
-  await users.doc(payload.uid).update({
-    lock_years: lockYears,
-    update_date: Date.now()
-  })
+  // 测试开关：跳过时间锁（仅调试用）
+  if (typeof event.bypassLock === 'boolean') {
+    updateData.bypass_lock = event.bypassLock
+  }
 
-  return { code: 0, data: { lockYears } }
+  if (Object.keys(updateData).length === 1) {
+    return { code: -1, message: '没有需要更新的设置' }
+  }
+
+  await users.doc(payload.uid).update(updateData)
+
+  return { code: 0, data: { lockYears: updateData.lock_years, bypassLock: updateData.bypass_lock } }
 }

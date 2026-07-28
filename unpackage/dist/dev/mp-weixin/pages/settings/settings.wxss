@@ -53,6 +53,30 @@
 .save-hover.data-v-7fad0a1c {
   opacity: 0.85;
 }
+.bypass-row.data-v-7fad0a1c {
+  margin-top: 36rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 32rpx 36rpx;
+}
+.bypass-text.data-v-7fad0a1c {
+  flex: 1;
+  padding-right: 24rpx;
+}
+.bypass-label.data-v-7fad0a1c {
+  font-size: 30rpx;
+  color: var(--text);
+}
+.bypass-sub.data-v-7fad0a1c {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  color: var(--text-3);
+  line-height: 1.5;
+}
 .about.data-v-7fad0a1c {
   display: block;
   margin-top: 28rpx;

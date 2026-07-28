@@ -1,6 +1,6 @@
 {
   "name": "config",
   "version": "1.0.0",
-  "description": "余生 - 公共配置模块（微信密钥 / token 密钥）",
+  "description": "尽薪 - 公共配置模块（微信密钥 / token 密钥）",
   "main": "index.js"
 }

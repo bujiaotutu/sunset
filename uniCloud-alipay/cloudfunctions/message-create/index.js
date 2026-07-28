@@ -2,15 +2,15 @@ const { verify } = require('token')
 const { getBeijingDateStr } = require('date')
 const db = uniCloud.database()
 
-// 创建每日消息（录音或文字），每日仅一条，自动计算解锁时间
+// 创建每日消息（录音 / 视频 / 文字），每日仅一条，自动计算解锁时间
 exports.main = async (event) => {
   const payload = verify(event.token)
   if (!payload) {
     return { code: 401, message: '登录态失效，请重新登录' }
   }
 
-  const { type, content, audioFileId, audioDuration } = event
-  if (!type || !['text', 'audio'].includes(type)) {
+  const { type, content, audioFileId, audioDuration, videoFileId, videoDuration } = event
+  if (!type || !['text', 'audio', 'video'].includes(type)) {
     return { code: -1, message: '消息类型错误' }
   }
   if (type === 'text' && (!content || !content.trim())) {
@@ -18,6 +18,9 @@ exports.main = async (event) => {
   }
   if (type === 'audio' && !audioFileId) {
     return { code: -1, message: '音频未上传' }
+  }
+  if (type === 'video' && !videoFileId) {
+    return { code: -1, message: '视频未上传' }
   }
 
   const users = db.collection('users')
@@ -34,7 +37,7 @@ exports.main = async (event) => {
   const msgCol = db.collection('messages')
   const existRes = await msgCol.where({ uid: payload.uid, date: dateStr }).get()
   if (existRes.data.length > 0) {
-    return { code: -1, message: '今天已经留过声了' }
+    return { code: -1, message: '今天已经留过了' }
   }
 
   const unlockTime = new Date(now)
@@ -48,6 +51,8 @@ exports.main = async (event) => {
     content: type === 'text' ? content.trim() : '',
     audio_file_id: type === 'audio' ? audioFileId : '',
     audio_duration: type === 'audio' ? Math.max(0, Math.round(audioDuration || 0)) : 0,
+    video_file_id: type === 'video' ? videoFileId : '',
+    video_duration: type === 'video' ? Math.max(0, Math.round(videoDuration || 0)) : 0,
     create_time: now,
     unlock_time: unlockTime.getTime()
   }
@@ -61,7 +66,7 @@ exports.main = async (event) => {
   } catch (e) {
     // 唯一索引冲突兜底
     if (e.message && e.message.indexOf('duplicate') > -1) {
-      return { code: -1, message: '今天已经留过声了' }
+      return { code: -1, message: '今天已经留过了' }
     }
     return { code: -1, message: '保存失败：' + e.message }
   }

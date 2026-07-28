@@ -13,7 +13,7 @@ if (!Math) {
 }
 const _sfc_main = {
   onLaunch() {
-    common_vendor.index.__f__("log", "at App.vue:7", "余生 · onLaunch");
+    common_vendor.index.__f__("log", "at App.vue:7", "尽薪 · onLaunch");
   },
   onShow() {
   },

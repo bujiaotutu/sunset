@@ -2,6 +2,8 @@
 const common_vendor = require("../../common/vendor.js");
 const utils_api = require("../../utils/api.js");
 const utils_auth = require("../../utils/auth.js");
+const VIDEO_MAX = 15;
+const AUDIO_MAX = 30;
 const _sfc_main = {
   data() {
     return {
@@ -14,18 +16,29 @@ const _sfc_main = {
       recSeconds: 0,
       tempFilePath: "",
       playing: false,
+      // 视频
+      videoState: "idle",
+      // idle | recording | recorded
+      videoSeconds: 0,
+      videoPath: "",
+      videoDuration: 0,
+      cameraCtx: null,
       // 文字
       textContent: "",
       // 内部
       recorder: null,
       recTimer: null,
-      audioCtx: null
+      audioCtx: null,
+      videoTimer: null,
+      videoAutoStop: null
     };
   },
   computed: {
     canSubmit() {
       if (this.tab === "audio")
         return this.audioState === "recorded";
+      if (this.tab === "video")
+        return this.videoState === "recorded";
       return this.textContent.trim().length > 0;
     }
   },
@@ -54,6 +67,7 @@ const _sfc_main = {
       } catch (e) {
       }
     },
+    /* ---------------- 语音 ---------------- */
     initRecorder() {
       this.recorder = common_vendor.index.getRecorderManager();
       this.recorder.onStart(() => {
@@ -69,13 +83,12 @@ const _sfc_main = {
         this.recSeconds = Math.max(1, Math.round((res.duration || 0) / 1e3));
         this.audioState = "recorded";
       });
-      this.recorder.onError((err) => {
+      this.recorder.onError(() => {
         clearInterval(this.recTimer);
         this.audioState = "idle";
         this.$toast("录音失败，请检查麦克风权限");
       });
     },
-    // 录音授权预检：首次主动申请 scope.record，被拒则引导去设置
     async ensureRecordAuth() {
       try {
         const setting = await common_vendor.index.getSetting();
@@ -116,11 +129,11 @@ const _sfc_main = {
       if (!ok)
         return;
       this.recorder.start({
-        duration: 6e5,
+        duration: AUDIO_MAX * 1e3,
         format: "mp3",
-        sampleRate: 44100,
+        sampleRate: 16e3,
         numberOfChannels: 1,
-        encodeBitRate: 192e3
+        encodeBitRate: 48e3
       });
     },
     stopRecord() {
@@ -156,20 +169,152 @@ const _sfc_main = {
         this.playing = false;
       }
     },
+    /* ---------------- 视频 ---------------- */
+    ensureCamera() {
+      if (!this.cameraCtx) {
+        this.$nextTick(() => {
+          try {
+            this.cameraCtx = common_vendor.index.createCameraContext();
+          } catch (e) {
+          }
+        });
+      }
+    },
+    async ensureCameraAuth() {
+      try {
+        const setting = await common_vendor.index.getSetting();
+        const auth = setting.authSetting["scope.camera"];
+        if (auth === false) {
+          const res = await this.$modal({
+            title: "需要相机权限",
+            content: "录像功能需要授权相机，请在设置中开启。",
+            confirmText: "去设置",
+            cancelText: "取消"
+          });
+          if (res.confirm)
+            await common_vendor.index.openSetting();
+          return false;
+        }
+        if (auth === void 0) {
+          try {
+            await common_vendor.index.authorize({ scope: "scope.camera" });
+          } catch (e) {
+            const res = await this.$modal({
+              title: "需要相机权限",
+              content: "录像功能需要授权相机，请在设置中开启。",
+              confirmText: "去设置",
+              cancelText: "取消"
+            });
+            if (res.confirm)
+              await common_vendor.index.openSetting();
+            return false;
+          }
+        }
+        return true;
+      } catch (e) {
+        return true;
+      }
+    },
+    onCameraError() {
+      this.videoState = "idle";
+      this.$toast("相机启动失败，请检查权限");
+    },
+    async startVideo() {
+      const ok = await this.ensureCameraAuth();
+      if (!ok)
+        return;
+      if (!this.cameraCtx)
+        this.cameraCtx = common_vendor.index.createCameraContext();
+      if (!this.cameraCtx) {
+        this.$toast("相机初始化失败");
+        return;
+      }
+      this.videoSeconds = 0;
+      this.videoState = "recording";
+      this.cameraCtx.startRecord({
+        success: () => {
+          this.videoState = "recording";
+          this.videoTimer = setInterval(() => {
+            this.videoSeconds++;
+            if (this.videoSeconds >= VIDEO_MAX)
+              this.stopVideo();
+          }, 1e3);
+          this.videoAutoStop = setTimeout(() => this.stopVideo(), VIDEO_MAX * 1e3);
+        },
+        fail: (err) => {
+          clearInterval(this.videoTimer);
+          clearTimeout(this.videoAutoStop);
+          this.videoState = "idle";
+          this.$toast("录像启动失败：" + (err && err.errMsg ? err.errMsg : ""));
+        }
+      });
+    },
+    stopVideo() {
+      if (this.videoState !== "recording" || !this.cameraCtx)
+        return;
+      clearInterval(this.videoTimer);
+      clearTimeout(this.videoAutoStop);
+      this.cameraCtx.stopRecord({
+        success: (res) => {
+          const path = res.tempVideoPath || res.tempFilePath;
+          this.videoPath = path;
+          this.videoDuration = Math.max(1, Math.round((res.duration || 0) / 1e3));
+          this.videoState = "recorded";
+        },
+        fail: () => {
+          this.videoState = "idle";
+          this.$toast("录像保存失败");
+        }
+      });
+    },
+    resetVideo() {
+      this.videoState = "idle";
+      this.videoPath = "";
+      this.videoDuration = 0;
+      this.videoSeconds = 0;
+    },
+    // 压缩视频（减小上传体积，主要是视频）。失败则退回原文件
+    compressVideo(src) {
+      return new Promise((resolve) => {
+        if (typeof common_vendor.index.compressVideo !== "function") {
+          resolve(src);
+          return;
+        }
+        common_vendor.index.compressVideo({
+          src,
+          quality: "low",
+          success: (res) => resolve(res.tempFilePath || src),
+          fail: () => resolve(src)
+        });
+      });
+    },
+    /* ---------------- 通用 ---------------- */
     switchTab(t) {
       if (this.todayRecorded)
         return;
-      this.tab = t;
-      if (t === "text")
+      if (t === "text") {
         this.stopPlay();
+        this.stopVideoIfRecording();
+      }
+      if (t === "audio") {
+        this.stopVideoIfRecording();
+      }
+      this.tab = t;
+      if (t === "video")
+        this.ensureCamera();
+    },
+    stopVideoIfRecording() {
+      if (this.videoState === "recording")
+        this.stopVideo();
+      clearInterval(this.videoTimer);
+      clearTimeout(this.videoAutoStop);
     },
     async onSubmit() {
       this.$showLoading("封存中");
       try {
+        const user = utils_auth.getUserInfo();
         if (this.tab === "audio") {
-          const user = utils_auth.getUserInfo();
-          const ext = "mp3";
-          const cloudPath = `audio/${user._id || user.openid}_${Date.now()}.${ext}`;
+          const cloudPath = `audio/${user._id || user.openid}_${Date.now()}.mp3`;
           const upRes = await common_vendor.wr.uploadFile({
             filePath: this.tempFilePath,
             cloudPath
@@ -178,6 +323,18 @@ const _sfc_main = {
             type: "audio",
             audioFileId: upRes.fileID,
             audioDuration: this.recSeconds
+          });
+        } else if (this.tab === "video") {
+          const compressed = await this.compressVideo(this.videoPath);
+          const cloudPath = `video/${user._id || user.openid}_${Date.now()}.mp4`;
+          const upRes = await common_vendor.wr.uploadFile({
+            filePath: compressed,
+            cloudPath
+          });
+          await utils_api.callCloud("message-create", {
+            type: "video",
+            videoFileId: upRes.fileID,
+            videoDuration: this.videoDuration
           });
         } else {
           await utils_api.callCloud("message-create", {
@@ -197,6 +354,8 @@ const _sfc_main = {
     },
     cleanup() {
       clearInterval(this.recTimer);
+      clearInterval(this.videoTimer);
+      clearTimeout(this.videoAutoStop);
       if (this.audioCtx) {
         this.audioCtx.destroy();
         this.audioCtx = null;
@@ -216,40 +375,62 @@ function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
   return common_vendor.e({
     a: $data.tab === "audio" ? 1 : "",
     b: common_vendor.o(($event) => $options.switchTab("audio"), "2b"),
-    c: $data.tab === "text" ? 1 : "",
-    d: common_vendor.o(($event) => $options.switchTab("text"), "dd"),
-    e: $data.todayRecorded
-  }, $data.todayRecorded ? {} : $data.tab === "audio" ? common_vendor.e({
-    g: $data.audioState === "idle"
+    c: $data.tab === "video" ? 1 : "",
+    d: common_vendor.o(($event) => $options.switchTab("video"), "c3"),
+    e: $data.tab === "text" ? 1 : "",
+    f: common_vendor.o(($event) => $options.switchTab("text"), "94"),
+    g: $data.todayRecorded
+  }, $data.todayRecorded ? {} : common_vendor.e({
+    h: $data.tab === "audio"
+  }, $data.tab === "audio" ? common_vendor.e({
+    i: $data.audioState === "idle"
   }, $data.audioState === "idle" ? {
-    h: common_vendor.o((...args) => $options.startRecord && $options.startRecord(...args), "c6")
+    j: common_vendor.o((...args) => $options.startRecord && $options.startRecord(...args), "e4")
   } : $data.audioState === "recording" ? {
-    j: common_vendor.t($data.recSeconds),
-    k: common_vendor.o((...args) => $options.stopRecord && $options.stopRecord(...args), "70")
+    l: common_vendor.t($data.recSeconds),
+    m: common_vendor.o((...args) => $options.stopRecord && $options.stopRecord(...args), "aa")
   } : {
-    l: common_vendor.t($data.playing ? "❚❚" : "▶"),
-    m: common_vendor.o((...args) => $options.togglePlay && $options.togglePlay(...args), "c3"),
-    n: common_vendor.t($data.recSeconds),
-    o: common_vendor.o((...args) => $options.resetRecord && $options.resetRecord(...args), "16")
+    n: common_vendor.t($data.playing ? "❚❚" : "▶"),
+    o: common_vendor.o((...args) => $options.togglePlay && $options.togglePlay(...args), "47"),
+    p: common_vendor.t($data.recSeconds),
+    q: common_vendor.o((...args) => $options.resetRecord && $options.resetRecord(...args), "1a")
   }, {
-    i: $data.audioState === "recording"
+    k: $data.audioState === "recording"
+  }) : $data.tab === "video" ? common_vendor.e({
+    s: $data.videoState !== "recorded"
+  }, $data.videoState !== "recorded" ? {
+    t: common_vendor.o((...args) => $options.onCameraError && $options.onCameraError(...args), "ee")
+  } : {
+    v: $data.videoPath
+  }, {
+    w: $data.videoState === "idle"
+  }, $data.videoState === "idle" ? {
+    x: common_vendor.o((...args) => $options.startVideo && $options.startVideo(...args), "98")
+  } : $data.videoState === "recording" ? {
+    z: common_vendor.t($data.videoSeconds),
+    A: common_vendor.o((...args) => $options.stopVideo && $options.stopVideo(...args), "9d")
+  } : {
+    B: common_vendor.o((...args) => $options.resetVideo && $options.resetVideo(...args), "6f")
+  }, {
+    y: $data.videoState === "recording"
   }) : common_vendor.e({
-    p: !$data.todayRecorded
+    C: !$data.todayRecorded
   }, !$data.todayRecorded ? {
-    q: $data.textContent,
-    r: common_vendor.o(($event) => $data.textContent = $event.detail.value, "a1")
+    D: $data.textContent,
+    E: common_vendor.o(($event) => $data.textContent = $event.detail.value, "d7")
   } : {}, {
-    s: !$data.todayRecorded
+    F: !$data.todayRecorded
   }, !$data.todayRecorded ? {
-    t: common_vendor.t($data.textContent.length)
+    G: common_vendor.t($data.textContent.length)
   } : {}), {
-    f: $data.tab === "audio",
-    v: !$data.todayRecorded
+    r: $data.tab === "video"
+  }), {
+    H: !$data.todayRecorded
   }, !$data.todayRecorded ? {
-    w: common_vendor.t($data.lockYears),
-    x: !$options.canSubmit ? 1 : "",
-    y: !$options.canSubmit,
-    z: common_vendor.o((...args) => $options.onSubmit && $options.onSubmit(...args), "f8")
+    I: common_vendor.t($data.lockYears),
+    J: !$options.canSubmit ? 1 : "",
+    K: !$options.canSubmit,
+    L: common_vendor.o((...args) => $options.onSubmit && $options.onSubmit(...args), "35")
   } : {});
 }
 const MiniProgramPage = /* @__PURE__ */ common_vendor._export_sfc(_sfc_main, [["render", _sfc_render], ["__scopeId", "data-v-98f0e4ec"]]);

@@ -1,4 +1,4 @@
-// 余生 · 自定义弹窗共享状态
+// 尽薪 · 自定义弹窗共享状态
 // 用 Vue3 reactive 维护单一全局状态，所有 <app-dialog> 实例（各页面内）共享同一份，
 // 因此即使在 tabBar 多页共存时，也只会渲染一份视觉一致的 toast / modal / loading。
 import { reactive } from 'vue'

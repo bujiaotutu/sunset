@@ -1,7 +1,7 @@
 <template>
   <view class="index-page">
     <view class="count">
-      <text class="count-label">余生还有</text>
+      <text class="count-label">尽薪还有</text>
       <view class="count-num">
         <text class="num">{{ home.remainingDays }}</text>
         <text class="unit">天</text>

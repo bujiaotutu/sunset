@@ -22,7 +22,7 @@
     "type": {
       "bsonType": "string",
       "description": "消息类型",
-      "enum": ["text", "audio"]
+      "enum": ["text", "audio", "video"]
     },
     "content": {
       "bsonType": "string",
@@ -36,6 +36,16 @@
     "audio_duration": {
       "bsonType": "int",
       "description": "音频时长（秒）",
+      "defaultValue": 0,
+      "minimum": 0
+    },
+    "video_file_id": {
+      "bsonType": "string",
+      "description": "云存储文件ID（type=video 时），cloud:// 协议"
+    },
+    "video_duration": {
+      "bsonType": "int",
+      "description": "视频时长（秒）",
       "defaultValue": 0,
       "minimum": 0
     },

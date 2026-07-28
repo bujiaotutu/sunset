@@ -14,7 +14,7 @@
     >
       <view class="msg-top">
         <text class="msg-date">{{ formatDateCn(item.date) }}</text>
-        <text class="msg-type" :class="item.type">{{ item.type === 'audio' ? '语音' : '文字' }}</text>
+        <text class="msg-type" :class="item.type">{{ item.type === 'audio' ? '语音' : (item.type === 'video' ? '视频' : '文字') }}</text>
       </view>
 
       <block v-if="item.isLocked">
@@ -22,6 +22,9 @@
       </block>
       <block v-else-if="item.type === 'text'">
         <text class="msg-text">{{ item.content }}</text>
+      </block>
+      <block v-else-if="item.type === 'video'">
+        <text class="msg-video">▦ 一段 {{ item.videoDuration }}″ 的视频</text>
       </block>
       <block v-else>
         <text class="msg-audio">♪ 一段 {{ item.audioDuration }}″ 的语音</text>
@@ -162,6 +165,10 @@ export default {
   color: var(--accent);
 }
 
+.msg-type.video {
+  color: var(--accent);
+}
+
 .msg-text {
   margin-top: 20rpx;
   font-size: 28rpx;
@@ -174,6 +181,12 @@ export default {
 }
 
 .msg-audio {
+  margin-top: 20rpx;
+  font-size: 28rpx;
+  color: var(--accent);
+}
+
+.msg-video {
   margin-top: 20rpx;
   font-size: 28rpx;
   color: var(--accent);

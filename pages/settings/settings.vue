@@ -24,10 +24,18 @@
         </view>
         <button class="save-btn" hover-class="save-hover" @click="onSave">保存设置</button>
       </view>
+
+      <view class="bypass-row">
+        <view class="bypass-text">
+          <text class="bypass-label">测试模式 · 跳过时间锁</text>
+          <text class="bypass-sub">开启后，锁定的消息立即可查看（仅用于调试）</text>
+        </view>
+        <switch :checked="bypassLock" color="#D4A857" @change="onToggleBypass" />
+      </view>
     </view>
 
     <view class="section">
-      <text class="sec-title">关于余生</text>
+      <text class="sec-title">关于尽薪</text>
       <text class="about">{{ about }}</text>
     </view>
 
@@ -35,7 +43,7 @@
       <text>退出登录（账号保留）</text>
     </view>
 
-    <text class="version">余生 v1.0.0</text>
+    <text class="version">尽薪 v1.0.0</text>
     <app-dialog />
   </view>
 </template>
@@ -48,7 +56,8 @@ export default {
   data() {
     return {
       lockYears: 1,
-      about: '假设人有一百岁。从你绑定微信、填入生日那刻起，余生开始倒数。\n\n每天，你可以留一句话，或一段声音，交给时间保管。它们会在你设定的年限后，回到你面前。\n\n每个微信账号仅有一次开启的机会，生日不可更改——因为时间，从不为谁重来。'
+      bypassLock: false,
+      about: '假设人有一百岁。从你绑定微信、填入生日那刻起，尽薪开始倒数。\n\n每天，你可以留一句话，或一段声音，交给时间保管。它们会在你设定的年限后，回到你面前。\n\n每个微信账号仅有一次开启的机会，生日不可更改——因为时间，从不为谁重来。'
     }
   },
   onShow() {
@@ -59,6 +68,7 @@ export default {
       try {
         const data = await callCloud('get-home-data')
         if (data.lockYears) this.lockYears = data.lockYears
+        if (typeof data.bypassLock === 'boolean') this.bypassLock = data.bypassLock
       } catch (e) {}
     },
     onSlide(e) {
@@ -73,6 +83,20 @@ export default {
       } catch (e) {
         this.$hideLoading()
         this.$toast(e.message || '保存失败')
+      }
+    },
+    async onToggleBypass(e) {
+      const val = e.detail.value
+      this.bypassLock = val
+      this.$showLoading('')
+      try {
+        await callCloud('user-settings', { bypassLock: val })
+        this.$hideLoading()
+        this.$toast(val ? '已开启：可查看锁定消息' : '已关闭：恢复时间锁', { type: 'success' })
+      } catch (err) {
+        this.bypassLock = !val
+        this.$hideLoading()
+        this.$toast(err.message || '操作失败')
       }
     },
     async onLogout() {
@@ -153,6 +177,34 @@ export default {
 
 .save-hover {
   opacity: 0.85;
+}
+
+.bypass-row {
+  margin-top: 36rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 32rpx 36rpx;
+}
+
+.bypass-text {
+  flex: 1;
+  padding-right: 24rpx;
+}
+
+.bypass-label {
+  font-size: 30rpx;
+  color: var(--text);
+}
+
+.bypass-sub {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  color: var(--text-3);
+  line-height: 1.5;
 }
 
 .about {

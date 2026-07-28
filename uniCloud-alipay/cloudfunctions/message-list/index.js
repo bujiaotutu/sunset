@@ -13,6 +13,10 @@ exports.main = async (event) => {
   const pageSize = Math.min(50, Math.max(1, parseInt(event.pageSize) || 20))
   const now = Date.now()
 
+  // 测试模式：跳过时间锁（bypass_lock 为 true 时所有消息立即可查看）
+  const userRes = await db.collection('users').doc(payload.uid).get()
+  const bypassLock = !!(userRes.data[0] && userRes.data[0].bypass_lock)
+
   const msgCol = db.collection('messages')
   const res = await msgCol
     .where({ uid: payload.uid })
@@ -24,7 +28,7 @@ exports.main = async (event) => {
   const countRes = await msgCol.where({ uid: payload.uid }).count()
 
   const list = res.data.map((m) => {
-    const isLocked = m.unlock_time > now
+    const isLocked = bypassLock ? false : (m.unlock_time > now)
     return {
       id: m._id,
       date: m.date,
@@ -36,7 +40,9 @@ exports.main = async (event) => {
       // 解锁后才返回内容，保护「时间胶囊」
       content: isLocked ? '' : (m.content || ''),
       audioFileId: isLocked ? '' : (m.audio_file_id || ''),
-      audioDuration: isLocked ? 0 : (m.audio_duration || 0)
+      audioDuration: isLocked ? 0 : (m.audio_duration || 0),
+      videoFileId: isLocked ? '' : (m.video_file_id || ''),
+      videoDuration: isLocked ? 0 : (m.video_duration || 0)
     }
   })
 

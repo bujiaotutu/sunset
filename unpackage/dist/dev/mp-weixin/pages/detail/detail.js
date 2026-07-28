@@ -9,6 +9,9 @@ const _sfc_main = {
       playing: false,
       audioCtx: null,
       daysAgo: 0,
+      videoUrl: "",
+      currentTime: 0,
+      duration: 0,
       bars: [20, 36, 28, 44, 32, 50, 24, 40, 30, 46, 22, 38, 28, 42, 26, 34]
     };
   },
@@ -23,6 +26,9 @@ const _sfc_main = {
     if (m.type === "audio" && !m.isLocked) {
       this.prepareAudio(m.audioFileId);
     }
+    if (m.type === "video" && !m.isLocked) {
+      this.prepareVideo(m.videoFileId);
+    }
   },
   onUnload() {
     if (this.audioCtx) {
@@ -36,20 +42,63 @@ const _sfc_main = {
       try {
         const res = await common_vendor.wr.getTempFileURL({ fileList: [fileId] });
         const url = res.fileList && res.fileList[0] && res.fileList[0].tempFileURL;
-        if (url) {
-          this.audioCtx = common_vendor.index.createInnerAudioContext();
-          this.audioCtx.src = url;
-          this.audioCtx.onEnded(() => {
-            this.playing = false;
-          });
+        if (!url) {
+          this.$toast("音频地址获取失败");
+          return;
         }
+        const ctx = common_vendor.index.createInnerAudioContext();
+        ctx.obeyMuteSwitch = false;
+        ctx.src = url;
+        ctx.onCanplay(() => {
+          this.duration = ctx.duration || this.msg.audioDuration || 0;
+        });
+        ctx.onTimeUpdate(() => {
+          this.currentTime = ctx.currentTime || 0;
+        });
+        ctx.onPlay(() => {
+          this.playing = true;
+        });
+        ctx.onPause(() => {
+          this.playing = false;
+        });
+        ctx.onEnded(() => {
+          this.playing = false;
+          this.currentTime = 0;
+        });
+        ctx.onError((err) => {
+          this.playing = false;
+          this.$toast("音频播放失败：" + (err && err.errMsg ? err.errMsg : "未知错误"));
+        });
+        this.audioCtx = ctx;
       } catch (e) {
         this.$toast("音频加载失败");
       }
     },
-    togglePlay() {
-      if (!this.audioCtx)
+    async prepareVideo(fileId) {
+      if (!fileId) {
+        this.$toast("视频未找到");
         return;
+      }
+      try {
+        const res = await common_vendor.wr.getTempFileURL({ fileList: [fileId] });
+        const url = res.fileList && res.fileList[0] && res.fileList[0].tempFileURL;
+        if (!url) {
+          this.$toast("视频地址获取失败");
+          return;
+        }
+        this.videoUrl = url;
+      } catch (e) {
+        this.$toast("视频加载失败");
+      }
+    },
+    onVideoError() {
+      this.$toast("视频播放失败，请重试");
+    },
+    togglePlay() {
+      if (!this.audioCtx) {
+        this.$toast("音频加载中，请稍候");
+        return;
+      }
       if (this.playing) {
         this.audioCtx.pause();
         this.playing = false;
@@ -57,6 +106,18 @@ const _sfc_main = {
         this.audioCtx.play();
         this.playing = true;
       }
+    },
+    onSeek(e) {
+      const t = e.detail.value;
+      this.currentTime = t;
+      if (this.audioCtx)
+        this.audioCtx.seek(t);
+    },
+    formatTime(sec) {
+      sec = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
     }
   }
 };
@@ -73,30 +134,43 @@ function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
     a: $data.msg
   }, $data.msg ? common_vendor.e({
     b: common_vendor.t($options.formatDateCn($data.msg.date)),
-    c: common_vendor.t($data.msg.type === "audio" ? "语音" : "文字"),
+    c: common_vendor.t($data.msg.type === "audio" ? "语音" : $data.msg.type === "video" ? "视频" : "文字"),
     d: common_vendor.n($data.msg.type),
     e: $data.msg.isLocked
   }, $data.msg.isLocked ? {
     f: common_vendor.t($data.msg.unlockDateStr)
   } : $data.msg.type === "text" ? {
     h: common_vendor.t($data.msg.content)
-  } : {
-    i: common_vendor.t($data.playing ? "❚❚" : "▶"),
-    j: common_vendor.o((...args) => $options.togglePlay && $options.togglePlay(...args), "20"),
-    k: common_vendor.f($data.bars, (b, i, i0) => {
+  } : $data.msg.type === "video" ? common_vendor.e({
+    j: !$data.videoUrl
+  }, !$data.videoUrl ? {} : {
+    k: $data.videoUrl,
+    l: common_vendor.o((...args) => $options.onVideoError && $options.onVideoError(...args), "93")
+  }, {
+    m: common_vendor.t($data.msg.videoDuration)
+  }) : {
+    n: common_vendor.t($data.playing ? "❚❚" : "▶"),
+    o: common_vendor.o((...args) => $options.togglePlay && $options.togglePlay(...args), "a3"),
+    p: common_vendor.f($data.bars, (b, i, i0) => {
       return {
         a: i,
         b: b * ($data.playing ? 1 : 0.6) + "rpx"
       };
     }),
-    l: $data.playing ? 1 : 0.5,
-    m: common_vendor.t($data.msg.audioDuration)
+    q: $data.playing ? 1 : 0.5,
+    r: common_vendor.t($options.formatTime($data.currentTime)),
+    s: $data.currentTime,
+    t: $data.duration || $data.msg.audioDuration || 0,
+    v: common_vendor.o((...args) => $options.onSeek && $options.onSeek(...args), "66"),
+    w: common_vendor.o((...args) => $options.onSeek && $options.onSeek(...args), "3f"),
+    x: common_vendor.t($options.formatTime($data.duration || $data.msg.audioDuration))
   }, {
     g: $data.msg.type === "text",
-    n: common_vendor.t($data.daysAgo),
-    o: !$data.msg.isLocked
+    i: $data.msg.type === "video",
+    y: common_vendor.t($data.daysAgo),
+    z: !$data.msg.isLocked
   }, !$data.msg.isLocked ? {
-    p: common_vendor.t($options.formatDateCn($data.msg.date))
+    A: common_vendor.t($options.formatDateCn($data.msg.date))
   } : {}) : {});
 }
 const MiniProgramPage = /* @__PURE__ */ common_vendor._export_sfc(_sfc_main, [["render", _sfc_render], ["__scopeId", "data-v-eca06f3c"]]);

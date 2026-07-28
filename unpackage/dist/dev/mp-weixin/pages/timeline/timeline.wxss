@@ -47,6 +47,9 @@
 .msg-type.audio.data-v-2b993690 {
   color: var(--accent);
 }
+.msg-type.video.data-v-2b993690 {
+  color: var(--accent);
+}
 .msg-text.data-v-2b993690 {
   margin-top: 20rpx;
   font-size: 28rpx;
@@ -58,6 +61,11 @@
   overflow: hidden;
 }
 .msg-audio.data-v-2b993690 {
+  margin-top: 20rpx;
+  font-size: 28rpx;
+  color: var(--accent);
+}
+.msg-video.data-v-2b993690 {
   margin-top: 20rpx;
   font-size: 28rpx;
   color: var(--accent);

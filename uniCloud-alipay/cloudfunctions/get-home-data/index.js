@@ -26,6 +26,7 @@ exports.main = async (event) => {
       data: {
         isInitialized: false,
         lockYears: user.lock_years || 1,
+        bypassLock: user.bypass_lock || false,
         todayRecorded: todayRes.data.length > 0
       }
     }
@@ -45,6 +46,7 @@ exports.main = async (event) => {
       bornDate: user.birth_date,
       deathDate: life.deathDate,
       lockYears: user.lock_years,
+      bypassLock: user.bypass_lock || false,
       todayRecorded: todayRes.data.length > 0,
       messageCount: countRes.total || 0
     }

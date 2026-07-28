@@ -3,7 +3,7 @@
     <block v-if="msg">
       <view class="head">
         <text class="date">{{ formatDateCn(msg.date) }}</text>
-        <text class="type" :class="msg.type">{{ msg.type === 'audio' ? '语音' : '文字' }}</text>
+        <text class="type" :class="msg.type">{{ msg.type === 'audio' ? '语音' : (msg.type === 'video' ? '视频' : '文字') }}</text>
       </view>
 
       <view v-if="msg.isLocked" class="locked-box">
@@ -16,20 +16,53 @@
         <text class="content">{{ msg.content }}</text>
       </block>
 
+      <block v-else-if="msg.type === 'video'">
+        <view class="video-player">
+          <view v-if="!videoUrl" class="video-loading">
+            <text class="vl-text">视频加载中…</text>
+          </view>
+          <video
+            v-else
+            class="v-player"
+            :src="videoUrl"
+            controls
+            object-fit="contain"
+            :show-center-play-btn="true"
+            @error="onVideoError"
+          ></video>
+          <text class="dur">{{ msg.videoDuration }}″</text>
+        </view>
+      </block>
+
       <block v-else>
         <view class="audio-player">
           <view class="play-btn" @click="togglePlay">
             <text>{{ playing ? '❚❚' : '▶' }}</text>
           </view>
-          <view class="wave">
-            <view
-              v-for="(b, i) in bars"
-              :key="i"
-              class="bar"
-              :style="{ height: (b * (playing ? 1 : 0.6)) + 'rpx', opacity: playing ? 1 : 0.5 }"
-            ></view>
+          <view class="audio-main">
+            <view class="wave">
+              <view
+                v-for="(b, i) in bars"
+                :key="i"
+                class="bar"
+                :style="{ height: (b * (playing ? 1 : 0.6)) + 'rpx', opacity: playing ? 1 : 0.5 }"
+              ></view>
+            </view>
+            <view class="progress-row">
+              <text class="time">{{ formatTime(currentTime) }}</text>
+              <slider
+                class="progress"
+                :value="currentTime"
+                :max="duration || msg.audioDuration || 0"
+                activeColor="#E2B86A"
+                backgroundColor="#2B2B3A"
+                block-size="14"
+                @changing="onSeek"
+                @change="onSeek"
+              />
+              <text class="time">{{ formatTime(duration || msg.audioDuration) }}</text>
+            </view>
           </view>
-          <text class="dur">{{ msg.audioDuration }}″</text>
         </view>
       </block>
 
@@ -58,6 +91,9 @@ export default {
       playing: false,
       audioCtx: null,
       daysAgo: 0,
+      videoUrl: '',
+      currentTime: 0,
+      duration: 0,
       bars: [20, 36, 28, 44, 32, 50, 24, 40, 30, 46, 22, 38, 28, 42, 26, 34]
     }
   },
@@ -72,6 +108,9 @@ export default {
     if (m.type === 'audio' && !m.isLocked) {
       this.prepareAudio(m.audioFileId)
     }
+    if (m.type === 'video' && !m.isLocked) {
+      this.prepareVideo(m.videoFileId)
+    }
   },
   onUnload() {
     if (this.audioCtx) {
@@ -85,19 +124,61 @@ export default {
       try {
         const res = await uniCloud.getTempFileURL({ fileList: [fileId] })
         const url = res.fileList && res.fileList[0] && res.fileList[0].tempFileURL
-        if (url) {
-          this.audioCtx = uni.createInnerAudioContext()
-          this.audioCtx.src = url
-          this.audioCtx.onEnded(() => {
-            this.playing = false
-          })
+        if (!url) {
+          this.$toast('音频地址获取失败')
+          return
         }
+        const ctx = uni.createInnerAudioContext()
+        // 关键：关闭"跟随系统静音"，否则手机静音模式下播放无声
+        ctx.obeyMuteSwitch = false
+        ctx.src = url
+        ctx.onCanplay(() => {
+          this.duration = ctx.duration || this.msg.audioDuration || 0
+        })
+        ctx.onTimeUpdate(() => {
+          this.currentTime = ctx.currentTime || 0
+        })
+        ctx.onPlay(() => { this.playing = true })
+        ctx.onPause(() => { this.playing = false })
+        ctx.onEnded(() => {
+          this.playing = false
+          this.currentTime = 0
+        })
+        ctx.onError((err) => {
+          this.playing = false
+          this.$toast('音频播放失败：' + (err && err.errMsg ? err.errMsg : '未知错误'))
+        })
+        this.audioCtx = ctx
       } catch (e) {
         this.$toast('音频加载失败')
       }
     },
+    async prepareVideo(fileId) {
+      if (!fileId) {
+        this.$toast('视频未找到')
+        return
+      }
+      try {
+        const res = await uniCloud.getTempFileURL({ fileList: [fileId] })
+        const url = res.fileList && res.fileList[0] && res.fileList[0].tempFileURL
+        if (!url) {
+          this.$toast('视频地址获取失败')
+          return
+        }
+        // 关键：地址就绪后再挂载 <video>（v-if），避免空 src 挂载后不重新加载
+        this.videoUrl = url
+      } catch (e) {
+        this.$toast('视频加载失败')
+      }
+    },
+    onVideoError() {
+      this.$toast('视频播放失败，请重试')
+    },
     togglePlay() {
-      if (!this.audioCtx) return
+      if (!this.audioCtx) {
+        this.$toast('音频加载中，请稍候')
+        return
+      }
       if (this.playing) {
         this.audioCtx.pause()
         this.playing = false
@@ -105,6 +186,17 @@ export default {
         this.audioCtx.play()
         this.playing = true
       }
+    },
+    onSeek(e) {
+      const t = e.detail.value
+      this.currentTime = t
+      if (this.audioCtx) this.audioCtx.seek(t)
+    },
+    formatTime(sec) {
+      sec = Math.max(0, Math.floor(sec || 0))
+      const m = Math.floor(sec / 60)
+      const s = sec % 60
+      return (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s)
     }
   }
 }
@@ -182,6 +274,39 @@ export default {
   gap: 28rpx;
 }
 
+.video-player {
+  margin-top: 80rpx;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 24rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.v-player {
+  width: 100%;
+  height: 520rpx;
+  border-radius: 16rpx;
+  background: #000;
+}
+
+.video-loading {
+  width: 100%;
+  height: 520rpx;
+  border-radius: 16rpx;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vl-text {
+  font-size: 26rpx;
+  color: var(--text-2);
+}
+
 .play-btn {
   width: 96rpx;
   height: 96rpx;
@@ -201,6 +326,34 @@ export default {
   align-items: center;
   gap: 6rpx;
   height: 60rpx;
+}
+
+.audio-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18rpx;
+  min-width: 0;
+}
+
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.progress {
+  flex: 1;
+}
+
+.time {
+  font-size: 22rpx;
+  color: var(--text-2);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  min-width: 60rpx;
+  text-align: center;
 }
 
 .bar {

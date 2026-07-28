@@ -1,6 +1,6 @@
 {
   "name": "date",
   "version": "1.0.0",
-  "description": "余生 - 时间计算模块（北京时间 / 100岁倒计时）",
+  "description": "尽薪 - 时间计算模块（北京时间 / 100岁倒计时）",
   "main": "index.js"
 }

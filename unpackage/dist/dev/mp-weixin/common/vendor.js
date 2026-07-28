@@ -6141,7 +6141,7 @@ function populateParameters(fromRes, toRes) {
   const hostLanguage = (language || "").replace(/_/g, "-");
   const parameters = {
     appId: "__UNI__LIFECOUNTDOWN",
-    appName: "余生",
+    appName: "尽薪",
     appVersion: "1.0.0",
     appVersionCode: "100",
     appLanguage: getAppLanguage(hostLanguage),
@@ -6296,7 +6296,7 @@ const getAppBaseInfo = {
     let hostLanguage = (language || "").replace(/_/g, "-");
     const parameters = {
       appId: "__UNI__LIFECOUNTDOWN",
-      appName: "余生",
+      appName: "尽薪",
       appVersion: "1.0.0",
       appVersionCode: "100",
       appLanguage: getAppLanguage(hostLanguage),
@@ -8053,7 +8053,7 @@ const pages = [
   {
     path: "pages/login/login",
     style: {
-      navigationBarTitleText: "余生",
+      navigationBarTitleText: "尽薪",
       navigationStyle: "custom"
     }
   },
@@ -8068,7 +8068,7 @@ const pages = [
   {
     path: "pages/index/index",
     style: {
-      navigationBarTitleText: "余生",
+      navigationBarTitleText: "尽薪",
       navigationBarBackgroundColor: "#17171F",
       navigationBarTextStyle: "white"
     }
@@ -8108,7 +8108,7 @@ const pages = [
 ];
 const globalStyle = {
   navigationBarTextStyle: "white",
-  navigationBarTitleText: "余生",
+  navigationBarTitleText: "尽薪",
   navigationBarBackgroundColor: "#17171F",
   backgroundColor: "#17171F",
   backgroundColorTop: "#17171F",
@@ -8428,7 +8428,7 @@ class v {
 function I(e2) {
   return e2 && "string" == typeof e2 ? JSON.parse(e2) : e2;
 }
-const S = true, b = "mp-weixin", A = I(define_process_env_UNI_SECURE_NETWORK_CONFIG_default), T = b, C = I('{"address":["127.0.0.1","192.168.1.53","192.168.98.1","192.168.198.1"],"servePort":7000,"debugPort":9000,"initialLaunchType":"remote","skipFiles":["<node_internals>/**","D:/WorkerTools/HBuilderX/plugins/unicloud/**/*.js"]}'), P = I('[{"provider":"alipay","spaceName":"bjtt-wx","spaceId":"env-00jy6g9pj9t8","spaceAppId":"2021004165615843","accessKey":"jaUud6xDeFA4r4MC","secretKey":"95aPZ4t5S5zF09EI","endpoint":"https://env-00jy6g9pj9t8.api-hz.cloudbasefunction.cn","failoverEndpoint":""}]') || [];
+const S = true, b = "mp-weixin", A = I(define_process_env_UNI_SECURE_NETWORK_CONFIG_default), T = b, C = I('{"address":["127.0.0.1","192.168.1.53","192.168.98.1","192.168.198.1"],"servePort":7001,"debugPort":9001,"initialLaunchType":"remote","skipFiles":["<node_internals>/**","D:/WorkerTools/HBuilderX/plugins/unicloud/**/*.js"]}'), P = I('[{"provider":"alipay","spaceName":"bjtt-wx","spaceId":"env-00jy6g9pj9t8","spaceAppId":"2021004165615843","accessKey":"jaUud6xDeFA4r4MC","secretKey":"95aPZ4t5S5zF09EI","endpoint":"https://env-00jy6g9pj9t8.api-hz.cloudbasefunction.cn","failoverEndpoint":""}]') || [];
 let E = "";
 try {
   E = "__UNI__LIFECOUNTDOWN";

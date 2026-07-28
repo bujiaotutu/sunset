@@ -1,7 +1,7 @@
 {
   "name": "token",
   "version": "1.0.0",
-  "description": "余生 - token 生成与校验模块",
+  "description": "尽薪 - token 生成与校验模块",
   "main": "index.js",
   "dependencies": {
     "config": "file:../common/config"

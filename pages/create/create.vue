@@ -2,57 +2,92 @@
   <view class="create-page">
     <view class="tabs">
       <view class="tab" :class="{ active: tab === 'audio' }" @click="switchTab('audio')">语音</view>
+      <view class="tab" :class="{ active: tab === 'video' }" @click="switchTab('video')">视频</view>
       <view class="tab" :class="{ active: tab === 'text' }" @click="switchTab('text')">文字</view>
     </view>
 
     <!-- 已记录提示 -->
     <view v-if="todayRecorded" class="done-box">
-      <text class="done-title">今天已经留过声了</text>
+      <text class="done-title">今天已经留过了</text>
       <text class="done-sub">明天的你，依然可以来这里</text>
     </view>
 
-    <!-- 语音模式 -->
-    <block v-else-if="tab === 'audio'">
-      <view class="audio-area">
-        <block v-if="audioState === 'idle'">
-          <view class="mic-btn" hover-class="mic-hover" @click="startRecord">
-            <text class="mic-icon">●</text>
-          </view>
-          <text class="hint">点击开始录音</text>
-        </block>
-
-        <block v-else-if="audioState === 'recording'">
-          <view class="rec-dot"></view>
-          <text class="rec-time">{{ recSeconds }}″</text>
-          <view class="rec-stop-btn" hover-class="submit-hover" @click="stopRecord">结束录音</view>
-          <text class="hint">点击上方按钮，结束本次录音</text>
-        </block>
-
-        <block v-else>
-          <view class="player">
-            <view class="play-btn" @click="togglePlay">
-              <text>{{ playing ? '❚❚' : '▶' }}</text>
-            </view>
-            <text class="player-time">{{ recSeconds }}″</text>
-          </view>
-          <view class="row">
-            <text class="link" @click="resetRecord">重新录制</text>
-          </view>
-        </block>
-      </view>
-    </block>
-
-    <!-- 文字模式 -->
     <block v-else>
-      <textarea
-        v-if="!todayRecorded"
-        class="text-input"
-        v-model="textContent"
-        :maxlength="500"
-        placeholder="写给未来的自己…"
-        placeholder-style="color:#70707E"
-      />
-      <text v-if="!todayRecorded" class="counter">{{ textContent.length }}/500</text>
+      <!-- 语音模式 -->
+      <block v-if="tab === 'audio'">
+        <view class="audio-area">
+          <block v-if="audioState === 'idle'">
+            <view class="mic-btn" hover-class="mic-hover" @click="startRecord">
+              <text class="mic-icon">●</text>
+            </view>
+            <text class="hint">点击开始录音（最长 30 秒）</text>
+          </block>
+
+          <block v-else-if="audioState === 'recording'">
+            <view class="rec-dot"></view>
+            <text class="rec-time">{{ recSeconds }}″</text>
+            <view class="rec-stop-btn" hover-class="submit-hover" @click="stopRecord">结束录音</view>
+            <text class="hint">点击上方按钮结束，或 30 秒后自动停止</text>
+          </block>
+
+          <block v-else>
+            <view class="player">
+              <view class="play-btn" @click="togglePlay">
+                <text>{{ playing ? '❚❚' : '▶' }}</text>
+              </view>
+              <text class="player-time">{{ recSeconds }}″</text>
+            </view>
+            <view class="row">
+              <text class="link" @click="resetRecord">重新录制</text>
+            </view>
+          </block>
+        </view>
+      </block>
+
+      <!-- 视频模式 -->
+      <block v-else-if="tab === 'video'">
+        <view class="video-area">
+          <block v-if="videoState !== 'recorded'">
+            <camera class="cam" device-position="front" flash="off" @error="onCameraError"></camera>
+          </block>
+          <block v-else>
+            <video class="video-preview" :src="videoPath" controls object-fit="contain"></video>
+          </block>
+
+          <block v-if="videoState === 'idle'">
+            <view class="mic-btn" hover-class="mic-hover" @click="startVideo">
+              <text class="mic-icon">●</text>
+            </view>
+            <text class="hint">点击开始录像（最长 15 秒）</text>
+          </block>
+
+          <block v-else-if="videoState === 'recording'">
+            <view class="rec-dot"></view>
+            <text class="rec-time">{{ videoSeconds }}″</text>
+            <view class="rec-stop-btn" hover-class="submit-hover" @click="stopVideo">结束录像</view>
+            <text class="hint">点击上方按钮结束，或 15 秒后自动停止</text>
+          </block>
+
+          <block v-else>
+            <view class="row">
+              <text class="link" @click="resetVideo">重新录制</text>
+            </view>
+          </block>
+        </view>
+      </block>
+
+      <!-- 文字模式 -->
+      <block v-else>
+        <textarea
+          v-if="!todayRecorded"
+          class="text-input"
+          v-model="textContent"
+          :maxlength="500"
+          placeholder="写给未来的自己…"
+          placeholder-style="color:#70707E"
+        />
+        <text v-if="!todayRecorded" class="counter">{{ textContent.length }}/500</text>
+      </block>
     </block>
 
     <view class="foot" v-if="!todayRecorded">
@@ -72,6 +107,9 @@
 import { callCloud } from '@/utils/api'
 import { getUserInfo } from '@/utils/auth'
 
+const VIDEO_MAX = 15 // 视频最长秒数
+const AUDIO_MAX = 30 // 语音最长秒数（毫秒用 30000）
+
 export default {
   data() {
     return {
@@ -83,17 +121,26 @@ export default {
       recSeconds: 0,
       tempFilePath: '',
       playing: false,
+      // 视频
+      videoState: 'idle', // idle | recording | recorded
+      videoSeconds: 0,
+      videoPath: '',
+      videoDuration: 0,
+      cameraCtx: null,
       // 文字
       textContent: '',
       // 内部
       recorder: null,
       recTimer: null,
-      audioCtx: null
+      audioCtx: null,
+      videoTimer: null,
+      videoAutoStop: null
     }
   },
   computed: {
     canSubmit() {
       if (this.tab === 'audio') return this.audioState === 'recorded'
+      if (this.tab === 'video') return this.videoState === 'recorded'
       return this.textContent.trim().length > 0
     }
   },
@@ -123,6 +170,8 @@ export default {
         // 忽略，提交时再校验
       }
     },
+
+    /* ---------------- 语音 ---------------- */
     initRecorder() {
       this.recorder = uni.getRecorderManager()
       this.recorder.onStart(() => {
@@ -138,13 +187,12 @@ export default {
         this.recSeconds = Math.max(1, Math.round((res.duration || 0) / 1000))
         this.audioState = 'recorded'
       })
-      this.recorder.onError((err) => {
+      this.recorder.onError(() => {
         clearInterval(this.recTimer)
         this.audioState = 'idle'
         this.$toast('录音失败，请检查麦克风权限')
       })
     },
-    // 录音授权预检：首次主动申请 scope.record，被拒则引导去设置
     async ensureRecordAuth() {
       try {
         const setting = await uni.getSetting()
@@ -175,19 +223,19 @@ export default {
         }
         return true
       } catch (e) {
-        // 读取设置失败，直接尝试录音，交由 onError 兜底
         return true
       }
     },
     async startRecord() {
       const ok = await this.ensureRecordAuth()
       if (!ok) return
+      // 低码率 + 单声道，从源头压缩体积
       this.recorder.start({
-        duration: 600000,
+        duration: AUDIO_MAX * 1000,
         format: 'mp3',
-        sampleRate: 44100,
+        sampleRate: 16000,
         numberOfChannels: 1,
-        encodeBitRate: 192000
+        encodeBitRate: 48000
       })
     },
     stopRecord() {
@@ -223,18 +271,148 @@ export default {
         this.playing = false
       }
     },
+
+    /* ---------------- 视频 ---------------- */
+    ensureCamera() {
+      if (!this.cameraCtx) {
+        this.$nextTick(() => {
+          try {
+            this.cameraCtx = uni.createCameraContext()
+          } catch (e) {
+            // 相机组件尚未就绪，startVideo 时会再尝试
+          }
+        })
+      }
+    },
+    async ensureCameraAuth() {
+      try {
+        const setting = await uni.getSetting()
+        const auth = setting.authSetting['scope.camera']
+        if (auth === false) {
+          const res = await this.$modal({
+            title: '需要相机权限',
+            content: '录像功能需要授权相机，请在设置中开启。',
+            confirmText: '去设置',
+            cancelText: '取消'
+          })
+          if (res.confirm) await uni.openSetting()
+          return false
+        }
+        if (auth === undefined) {
+          try {
+            await uni.authorize({ scope: 'scope.camera' })
+          } catch (e) {
+            const res = await this.$modal({
+              title: '需要相机权限',
+              content: '录像功能需要授权相机，请在设置中开启。',
+              confirmText: '去设置',
+              cancelText: '取消'
+            })
+            if (res.confirm) await uni.openSetting()
+            return false
+          }
+        }
+        return true
+      } catch (e) {
+        return true
+      }
+    },
+    onCameraError() {
+      this.videoState = 'idle'
+      this.$toast('相机启动失败，请检查权限')
+    },
+    async startVideo() {
+      const ok = await this.ensureCameraAuth()
+      if (!ok) return
+      if (!this.cameraCtx) this.cameraCtx = uni.createCameraContext()
+      if (!this.cameraCtx) {
+        this.$toast('相机初始化失败')
+        return
+      }
+      this.videoSeconds = 0
+      this.videoState = 'recording'
+      this.cameraCtx.startRecord({
+        success: () => {
+          this.videoState = 'recording'
+          this.videoTimer = setInterval(() => {
+            this.videoSeconds++
+            if (this.videoSeconds >= VIDEO_MAX) this.stopVideo()
+          }, 1000)
+          // 兜底：到时强制停止
+          this.videoAutoStop = setTimeout(() => this.stopVideo(), VIDEO_MAX * 1000)
+        },
+        fail: (err) => {
+          clearInterval(this.videoTimer)
+          clearTimeout(this.videoAutoStop)
+          this.videoState = 'idle'
+          this.$toast('录像启动失败：' + (err && err.errMsg ? err.errMsg : ''))
+        }
+      })
+    },
+    stopVideo() {
+      if (this.videoState !== 'recording' || !this.cameraCtx) return
+      clearInterval(this.videoTimer)
+      clearTimeout(this.videoAutoStop)
+      this.cameraCtx.stopRecord({
+        success: (res) => {
+          // 关键：stopRecord 返回的是 tempVideoPath，不是 tempFilePath
+          const path = res.tempVideoPath || res.tempFilePath
+          this.videoPath = path
+          this.videoDuration = Math.max(1, Math.round((res.duration || 0) / 1000))
+          this.videoState = 'recorded'
+        },
+        fail: () => {
+          this.videoState = 'idle'
+          this.$toast('录像保存失败')
+        }
+      })
+    },
+    resetVideo() {
+      this.videoState = 'idle'
+      this.videoPath = ''
+      this.videoDuration = 0
+      this.videoSeconds = 0
+    },
+    // 压缩视频（减小上传体积，主要是视频）。失败则退回原文件
+    compressVideo(src) {
+      return new Promise((resolve) => {
+        if (typeof uni.compressVideo !== 'function') {
+          resolve(src)
+          return
+        }
+        uni.compressVideo({
+          src,
+          quality: 'low',
+          success: (res) => resolve(res.tempFilePath || src),
+          fail: () => resolve(src)
+        })
+      })
+    },
+
+    /* ---------------- 通用 ---------------- */
     switchTab(t) {
       if (this.todayRecorded) return
+      if (t === 'text') {
+        this.stopPlay()
+        this.stopVideoIfRecording()
+      }
+      if (t === 'audio') {
+        this.stopVideoIfRecording()
+      }
       this.tab = t
-      if (t === 'text') this.stopPlay()
+      if (t === 'video') this.ensureCamera()
+    },
+    stopVideoIfRecording() {
+      if (this.videoState === 'recording') this.stopVideo()
+      clearInterval(this.videoTimer)
+      clearTimeout(this.videoAutoStop)
     },
     async onSubmit() {
       this.$showLoading('封存中')
       try {
+        const user = getUserInfo()
         if (this.tab === 'audio') {
-          const user = getUserInfo()
-          const ext = 'mp3'
-          const cloudPath = `audio/${user._id || user.openid}_${Date.now()}.${ext}`
+          const cloudPath = `audio/${user._id || user.openid}_${Date.now()}.mp3`
           const upRes = await uniCloud.uploadFile({
             filePath: this.tempFilePath,
             cloudPath
@@ -243,6 +421,19 @@ export default {
             type: 'audio',
             audioFileId: upRes.fileID,
             audioDuration: this.recSeconds
+          })
+        } else if (this.tab === 'video') {
+          // 先压缩再上传
+          const compressed = await this.compressVideo(this.videoPath)
+          const cloudPath = `video/${user._id || user.openid}_${Date.now()}.mp4`
+          const upRes = await uniCloud.uploadFile({
+            filePath: compressed,
+            cloudPath
+          })
+          await callCloud('message-create', {
+            type: 'video',
+            videoFileId: upRes.fileID,
+            videoDuration: this.videoDuration
           })
         } else {
           await callCloud('message-create', {
@@ -262,6 +453,8 @@ export default {
     },
     cleanup() {
       clearInterval(this.recTimer)
+      clearInterval(this.videoTimer)
+      clearTimeout(this.videoAutoStop)
       if (this.audioCtx) {
         this.audioCtx.destroy()
         this.audioCtx = null
@@ -290,7 +483,7 @@ export default {
 }
 
 .tab {
-  padding: 16rpx 48rpx;
+  padding: 16rpx 40rpx;
   font-size: 28rpx;
   color: var(--text-2);
   border-radius: 32rpx;
@@ -301,7 +494,8 @@ export default {
   color: var(--text);
 }
 
-.audio-area {
+.audio-area,
+.video-area {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -397,6 +591,18 @@ export default {
 .link {
   font-size: 28rpx;
   color: var(--accent);
+}
+
+.cam,
+.video-preview {
+  width: 100%;
+  height: 720rpx;
+  border-radius: 24rpx;
+  background: #000;
+}
+
+.video-preview {
+  object-fit: contain;
 }
 
 .text-input {

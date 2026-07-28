@@ -4,7 +4,7 @@ import { isLoggedIn, getUserInfo } from '@/utils/auth'
 export default {
   onLaunch() {
     // 应用启动：仅做全局初始化，路由守卫在各页面 onLoad 中处理
-    console.log('余生 · onLaunch')
+    console.log('尽薪 · onLaunch')
   },
   onShow() {
     // 可选：刷新登录态
@@ -14,7 +14,7 @@ export default {
 </script>
 
 <style>
-/* 余生 · 全局主题（运行时 CSS 变量定义在 page 上，所有页面继承）
+/* 尽薪 · 全局主题（运行时 CSS 变量定义在 page 上，所有页面继承）
  * 注意：之前变量写在 uni.scss，但 uni.scss 只会被 <style lang="scss"> 自动引入，
  * 本项目页面全是普通 <style>，导致 --bg/--accent 等从未加载、按钮背景透明、文字发暗。
  * 现统一在 App.vue 全局定义，彻底修复。 */

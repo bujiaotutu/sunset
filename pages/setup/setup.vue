@@ -2,7 +2,7 @@
   <view class="setup-page">
     <view class="head">
       <text class="title">先告诉我你的生日</text>
-      <text class="sub">这是你与余生的契约，设置后不可更改</text>
+      <text class="sub">这是你与尽薪的契约，设置后不可更改</text>
     </view>
 
     <picker

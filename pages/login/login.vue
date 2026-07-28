@@ -1,14 +1,14 @@
 <template>
   <view class="login-page">
     <view class="brand">
-      <text class="brand-title">余生</text>
+      <text class="brand-title">尽薪</text>
       <view class="brand-line"></view>
       <text class="brand-sub">人生倒计时 · 每天留一句给未来的自己</text>
     </view>
 
     <view class="foot">
       <button class="login-btn" hover-class="login-btn-hover" @click="onLogin">微信一键登录</button>
-      <text class="tip">登录即代表你同意把这段余生，交给时间</text>
+      <text class="tip">登录即代表你同意把这段尽薪，交给时间</text>
     </view>
     <app-dialog />
   </view>

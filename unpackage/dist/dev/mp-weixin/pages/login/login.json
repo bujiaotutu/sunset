@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "余生",
+  "navigationBarTitleText": "尽薪",
   "navigationStyle": "custom",
   "usingComponents": {
     "app-dialog": "../../components/app-dialog/app-dialog"

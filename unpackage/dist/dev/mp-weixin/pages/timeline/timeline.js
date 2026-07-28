@@ -81,20 +81,23 @@ function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
     b: common_vendor.f($data.list, (item, k0, i0) => {
       return common_vendor.e({
         a: common_vendor.t($options.formatDateCn(item.date)),
-        b: common_vendor.t(item.type === "audio" ? "语音" : "文字"),
+        b: common_vendor.t(item.type === "audio" ? "语音" : item.type === "video" ? "视频" : "文字"),
         c: common_vendor.n(item.type),
         d: item.isLocked
       }, item.isLocked ? {
         e: common_vendor.t(item.unlockDateStr)
       } : item.type === "text" ? {
         g: common_vendor.t(item.content)
+      } : item.type === "video" ? {
+        i: common_vendor.t(item.videoDuration)
       } : {
-        h: common_vendor.t(item.audioDuration)
+        j: common_vendor.t(item.audioDuration)
       }, {
         f: item.type === "text",
-        i: item.id,
-        j: item.isLocked ? 1 : "",
-        k: common_vendor.o(($event) => $options.onTap(item), item.id)
+        h: item.type === "video",
+        k: item.id,
+        l: item.isLocked ? 1 : "",
+        m: common_vendor.o(($event) => $options.onTap(item), item.id)
       });
     }),
     c: $data.loading
