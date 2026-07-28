@@ -18,12 +18,22 @@ export async function callCloud(name, data = {}) {
     throw new Error('服务异常')
   }
 
-  // 401：token 失效，清理并跳登录
+  // 401：token 失效（签名/过期），清理并跳登录
   if (result.code === 401) {
     uni.removeStorageSync('token')
     uni.removeStorageSync('userInfo')
     uni.reLaunch({ url: '/pages/login/login' })
     throw new Error(result.message || '登录已过期')
+  }
+
+  // 用户不存在：token 校验通过（verify 成功），但 users 表中查无此人。
+  // 典型场景：服务端重置/误删了账号，本地却还存着旧 token。
+  // 此时旧 token 已无意义，清理并跳登录，让用户重新走登录（会自动重建账号）。
+  if (result.code === -1 && result.message === '用户不存在') {
+    uni.removeStorageSync('token')
+    uni.removeStorageSync('userInfo')
+    uni.reLaunch({ url: '/pages/login/login' })
+    throw new Error(result.message || '账户不存在，请重新登录')
   }
 
   if (result.code === 0) {

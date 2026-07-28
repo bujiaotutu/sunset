@@ -22,6 +22,12 @@ async function callCloud(name, data = {}) {
     common_vendor.index.reLaunch({ url: "/pages/login/login" });
     throw new Error(result.message || "登录已过期");
   }
+  if (result.code === -1 && result.message === "用户不存在") {
+    common_vendor.index.removeStorageSync("token");
+    common_vendor.index.removeStorageSync("userInfo");
+    common_vendor.index.reLaunch({ url: "/pages/login/login" });
+    throw new Error(result.message || "账户不存在，请重新登录");
+  }
   if (result.code === 0) {
     return result.data;
   }
