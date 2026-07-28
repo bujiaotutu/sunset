@@ -45,11 +45,9 @@ const _sfc_main = {
     }
   },
   onLoad() {
-    const user = utils_auth.getUserInfo();
-    if (!user) {
-      common_vendor.index.reLaunch({ url: "/pages/login/login" });
+    if (!utils_auth.requireLogin({ onCancel: () => common_vendor.index.navigateBack() }))
       return;
-    }
+    const user = utils_auth.getUserInfo();
     if (!user.is_initialized) {
       common_vendor.index.reLaunch({ url: "/pages/setup/setup" });
       return;

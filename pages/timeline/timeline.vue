@@ -50,6 +50,7 @@
 
 <script>
 import { callCloud } from '@/utils/api'
+import { requireLogin } from '@/utils/auth'
 import { formatDateCn } from '@/utils/date'
 import { setCurrentMessage } from '@/utils/current'
 
@@ -65,6 +66,8 @@ export default {
     }
   },
   onShow() {
+    // 未登录拦截：弹窗提示前往登录；取消则回到首页
+    if (!requireLogin({ onCancel: () => uni.switchTab({ url: '/pages/index/index' }) })) return
     // 每次进入刷新（可能刚新增了今日消息）
     this.page = 1
     this.hasMore = true

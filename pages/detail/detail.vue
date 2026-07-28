@@ -85,6 +85,7 @@
 
 <script>
 import { getCurrentMessage } from '@/utils/current'
+import { requireLogin } from '@/utils/auth'
 import { formatDateCn } from '@/utils/date'
 
 // 消息的音频/视频均唯一且不可变：按 fileID 缓存复用，避免重复下载与重复取临时地址。
@@ -110,6 +111,8 @@ export default {
     }
   },
   onLoad() {
+    // 未登录软拦截：弹窗提示，确认跳登录页，取消返回上一页
+    if (!requireLogin({ onCancel: () => uni.navigateBack() })) return
     const m = getCurrentMessage()
     if (!m) {
       this.msg = null

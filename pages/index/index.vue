@@ -14,40 +14,46 @@
       <text class="bar-cap">你已走过人生的 {{ home.percent }}%</text>
     </view>
 
-    <view class="card" @click="goCreate">
-      <block v-if="!home.todayRecorded">
-        <text class="card-title">今天还没留声</text>
-        <text class="card-sub">说点什么，或录一段声音，留给未来的自己</text>
-        <text class="card-action">去记录 ›</text>
-      </block>
-      <block v-else>
-        <text class="card-title">今天的你，已留下</text>
-        <text class="card-sub">明天再来。它会在 {{ home.lockYears }} 年后回到你面前</text>
-        <text class="card-action done">已完成 ✓</text>
-      </block>
-    </view>
+      <view class="card" @click="goCreate">
+        <block v-if="!loggedIn">
+          <text class="card-title">登录后，开启你的倒计时</text>
+          <text class="card-sub">每天留一句给未来的自己</text>
+          <text class="card-action">去登录 ›</text>
+        </block>
+        <block v-else-if="!home.todayRecorded">
+          <text class="card-title">今天还没留声</text>
+          <text class="card-sub">说点什么，或录一段声音，留给未来的自己</text>
+          <text class="card-action">去记录 ›</text>
+        </block>
+        <block v-else>
+          <text class="card-title">今天的你，已留下</text>
+          <text class="card-sub">明天再来。它会在 {{ home.lockYears }} 年后回到你面前</text>
+          <text class="card-action done">已完成 ✓</text>
+        </block>
+      </view>
 
-    <view class="quick">
-      <view class="quick-item" @click="goTimeline">
-        <text class="quick-num">{{ totalCount }}<text class="quick-unit">条</text></text>
-        <text class="quick-label">封存的声音</text>
+      <view class="quick">
+        <view class="quick-item" @click="goTimeline">
+          <text class="quick-num">{{ loggedIn ? totalCount : '—' }}<text class="quick-unit">条</text></text>
+          <text class="quick-label">封存的声音</text>
+        </view>
+        <view class="quick-item" @click="goSettings">
+          <text class="quick-num">{{ loggedIn ? home.lockYears : '—' }}<text class="quick-unit">年</text></text>
+          <text class="quick-label">时间锁</text>
+        </view>
       </view>
-      <view class="quick-item" @click="goSettings">
-        <text class="quick-num">{{ home.lockYears }}<text class="quick-unit">年</text></text>
-        <text class="quick-label">时间锁</text>
-      </view>
-    </view>
     <app-dialog />
   </view>
 </template>
 
 <script>
 import { callCloud } from '@/utils/api'
-import { getUserInfo } from '@/utils/auth'
+import { getUserInfo, isLoggedIn, requireLogin } from '@/utils/auth'
 
 export default {
   data() {
     return {
+      loggedIn: false,
       home: {
         remainingDays: '—',
         livedDays: 0,
@@ -60,12 +66,13 @@ export default {
     }
   },
   onShow() {
-    const user = getUserInfo()
-    if (!user) {
-      uni.reLaunch({ url: '/pages/login/login' })
+    this.loggedIn = isLoggedIn()
+    if (!this.loggedIn) {
+      // 未登录：展示预览态，由功能点击触发登录弹窗（不再强制跳登录）
       return
     }
-    if (!user.is_initialized) {
+    const user = getUserInfo()
+    if (user && !user.is_initialized) {
       uni.reLaunch({ url: '/pages/setup/setup' })
       return
     }
@@ -86,6 +93,7 @@ export default {
       }
     },
     goCreate() {
+      if (!requireLogin()) return
       if (this.home.todayRecorded) {
         this.$toast('今天已经留过声了')
         return
@@ -93,9 +101,11 @@ export default {
       uni.navigateTo({ url: '/pages/create/create' })
     },
     goTimeline() {
+      if (!requireLogin()) return
       uni.switchTab({ url: '/pages/timeline/timeline' })
     },
     goSettings() {
+      if (!requireLogin()) return
       uni.switchTab({ url: '/pages/settings/settings' })
     }
   }

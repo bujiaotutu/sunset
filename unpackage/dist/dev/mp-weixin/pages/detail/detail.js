@@ -1,6 +1,7 @@
 "use strict";
 const common_vendor = require("../../common/vendor.js");
 const utils_current = require("../../utils/current.js");
+const utils_auth = require("../../utils/auth.js");
 const utils_date = require("../../utils/date.js");
 const _mediaCache = /* @__PURE__ */ Object.create(null);
 const _sfc_main = {
@@ -22,6 +23,8 @@ const _sfc_main = {
     };
   },
   onLoad() {
+    if (!utils_auth.requireLogin({ onCancel: () => common_vendor.index.navigateBack() }))
+      return;
     const m = utils_current.getCurrentMessage();
     if (!m) {
       this.msg = null;
@@ -34,7 +37,7 @@ const _sfc_main = {
     } catch (e) {
     }
     if (m.type === "audio" && !m.isLocked) {
-      common_vendor.index.__f__("log", "at pages/detail/detail.vue:125", "[AUDIO] onLoad 音频消息, audioFileId=", m.audioFileId, "audioDuration=", m.audioDuration);
+      common_vendor.index.__f__("log", "at pages/detail/detail.vue:128", "[AUDIO] onLoad 音频消息, audioFileId=", m.audioFileId, "audioDuration=", m.audioDuration);
       this.initAudio(m.audioFileId);
     }
     if (m.type === "video" && !m.isLocked) {
@@ -50,31 +53,31 @@ const _sfc_main = {
   methods: {
     formatDateCn: utils_date.formatDateCn,
     async fetchAudioUrl(fileId) {
-      common_vendor.index.__f__("log", "at pages/detail/detail.vue:143", "[AUDIO] fetchAudioUrl 开始, fileId=", fileId);
+      common_vendor.index.__f__("log", "at pages/detail/detail.vue:146", "[AUDIO] fetchAudioUrl 开始, fileId=", fileId);
       if (this.audioUrl) {
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:145", "[AUDIO] fetchAudioUrl 已有缓存 url，跳过");
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:148", "[AUDIO] fetchAudioUrl 已有缓存 url，跳过");
         return;
       }
       try {
         const res = await common_vendor.wr.getTempFileURL({ fileList: [fileId] });
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:150", "[AUDIO] getTempFileURL 返回:", JSON.stringify(res));
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:153", "[AUDIO] getTempFileURL 返回:", JSON.stringify(res));
         const url = res.fileList && res.fileList[0] && res.fileList[0].tempFileURL;
         if (!url) {
           this.$toast("音频地址获取失败");
-          common_vendor.index.__f__("log", "at pages/detail/detail.vue:154", "[AUDIO] 地址为空！fileList=", JSON.stringify(res && res.fileList));
+          common_vendor.index.__f__("log", "at pages/detail/detail.vue:157", "[AUDIO] 地址为空！fileList=", JSON.stringify(res && res.fileList));
           return;
         }
         this.audioUrl = url;
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:158", "[AUDIO] 取到播放地址:", url.slice(0, 80) + "...");
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:161", "[AUDIO] 取到播放地址:", url.slice(0, 80) + "...");
       } catch (e) {
         this.$toast("音频加载失败");
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:161", "[AUDIO] fetchAudioUrl 异常:", JSON.stringify(e));
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:164", "[AUDIO] fetchAudioUrl 异常:", JSON.stringify(e));
       }
     },
     async initAudio(fileId) {
       const cached = _mediaCache[fileId];
       if (cached && this._fileExists(cached)) {
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:168", "[AUDIO] 复用本地缓存音频:", cached);
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:171", "[AUDIO] 复用本地缓存音频:", cached);
         this.audioLocalPath = cached;
         if (!this.audioCtx)
           this.createAudioCtx(cached);
@@ -98,38 +101,38 @@ const _sfc_main = {
     },
     async downloadAudio(url, fileId) {
       if (this.audioLocalPath && this._fileExists(this.audioLocalPath)) {
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:194", "[AUDIO] downloadAudio 已有本地文件，跳过");
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:197", "[AUDIO] downloadAudio 已有本地文件，跳过");
         return;
       }
       this.audioDownloading = true;
       try {
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:199", "[AUDIO] downloadFile 开始, url=", url.slice(0, 60));
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:202", "[AUDIO] downloadFile 开始, url=", url.slice(0, 60));
         const dl = await common_vendor.index.downloadFile({ url });
         if (dl.statusCode !== 200) {
           this.$toast("音频下载失败");
-          common_vendor.index.__f__("log", "at pages/detail/detail.vue:203", "[AUDIO] downloadFile 非200:", dl.statusCode);
+          common_vendor.index.__f__("log", "at pages/detail/detail.vue:206", "[AUDIO] downloadFile 非200:", dl.statusCode);
           return;
         }
         this.audioLocalPath = dl.tempFilePath;
         _mediaCache[fileId] = dl.tempFilePath;
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:208", "[AUDIO] downloadFile 完成, local=", dl.tempFilePath);
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:211", "[AUDIO] downloadFile 完成, local=", dl.tempFilePath);
       } catch (e) {
         this.$toast("音频下载失败");
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:211", "[AUDIO] downloadFile 异常:", JSON.stringify(e));
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:214", "[AUDIO] downloadFile 异常:", JSON.stringify(e));
       } finally {
         this.audioDownloading = false;
       }
     },
     createAudioCtx(url) {
-      common_vendor.index.__f__("log", "at pages/detail/detail.vue:217", "[AUDIO] createAudioCtx 创建, src=", url.slice(0, 80) + "...");
+      common_vendor.index.__f__("log", "at pages/detail/detail.vue:220", "[AUDIO] createAudioCtx 创建, src=", url.slice(0, 80) + "...");
       const ctx = common_vendor.index.createInnerAudioContext();
       ctx.obeyMuteSwitch = false;
       ctx.src = url;
       ctx.onCanplay(() => {
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:223", "[AUDIO] onCanplay 触发, ctx.duration=", ctx.duration);
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:226", "[AUDIO] onCanplay 触发, ctx.duration=", ctx.duration);
         this.duration = ctx.duration || this.msg.audioDuration || 0;
         if (this.pendingPlay) {
-          common_vendor.index.__f__("log", "at pages/detail/detail.vue:227", "[AUDIO] onCanplay 内补 play (pendingPlay)");
+          common_vendor.index.__f__("log", "at pages/detail/detail.vue:230", "[AUDIO] onCanplay 内补 play (pendingPlay)");
           ctx.play();
           this.playing = true;
           this.pendingPlay = false;
@@ -139,7 +142,7 @@ const _sfc_main = {
         this.currentTime = ctx.currentTime || 0;
       });
       ctx.onPlay(() => {
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:237", "[AUDIO] onPlay 触发 -> 播放中");
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:240", "[AUDIO] onPlay 触发 -> 播放中");
         this.playing = true;
         this.playStarted = true;
       });
@@ -147,17 +150,17 @@ const _sfc_main = {
         this.playing = false;
       });
       ctx.onEnded(() => {
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:243", "[AUDIO] onEnded 触发");
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:246", "[AUDIO] onEnded 触发");
         this.playing = false;
         this.currentTime = 0;
       });
       ctx.onError((err) => {
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:248", "[AUDIO] onError 触发:", JSON.stringify(err));
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:251", "[AUDIO] onError 触发:", JSON.stringify(err));
         this.playing = false;
         this.$toast("音频播放失败：" + (err && err.errMsg ? err.errMsg : "未知错误"));
       });
       ctx.onStop(() => {
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:252", "[AUDIO] onStop 触发");
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:255", "[AUDIO] onStop 触发");
       });
       this.audioCtx = ctx;
     },
@@ -168,7 +171,7 @@ const _sfc_main = {
       }
       const cached = _mediaCache["v:" + fileId];
       if (cached) {
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:263", "[VIDEO] 复用缓存地址");
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:266", "[VIDEO] 复用缓存地址");
         this.videoUrl = cached;
         return;
       }
@@ -189,11 +192,11 @@ const _sfc_main = {
       this.$toast("视频播放失败，请重试");
     },
     async togglePlay() {
-      common_vendor.index.__f__("log", "at pages/detail/detail.vue:285", "[AUDIO] togglePlay 点击, playing=", this.playing, "audioCtx=", !!this.audioCtx, "local=", !!this.audioLocalPath, "downloading=", this.audioDownloading);
+      common_vendor.index.__f__("log", "at pages/detail/detail.vue:288", "[AUDIO] togglePlay 点击, playing=", this.playing, "audioCtx=", !!this.audioCtx, "local=", !!this.audioLocalPath, "downloading=", this.audioDownloading);
       if (this.playing) {
         this.audioCtx && this.audioCtx.pause();
         this.playing = false;
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:289", "[AUDIO] 暂停");
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:292", "[AUDIO] 暂停");
         return;
       }
       if (this.audioCtx && this.audioLocalPath) {
@@ -210,7 +213,7 @@ const _sfc_main = {
         if (!this.audioUrl)
           this.initAudio(this.msg.audioFileId);
         this.$toast("音频准备中…");
-        common_vendor.index.__f__("log", "at pages/detail/detail.vue:309", "[AUDIO] 准备中，已置 pendingPlay");
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:312", "[AUDIO] 准备中，已置 pendingPlay");
         return;
       }
       this.pendingPlay = true;
@@ -226,12 +229,12 @@ const _sfc_main = {
     },
     _doPlay() {
       this.playStarted = false;
-      common_vendor.index.__f__("log", "at pages/detail/detail.vue:323", "[AUDIO] 调用 play(), src=", this.audioCtx.src && this.audioCtx.src.slice(0, 60));
+      common_vendor.index.__f__("log", "at pages/detail/detail.vue:326", "[AUDIO] 调用 play(), src=", this.audioCtx.src && this.audioCtx.src.slice(0, 60));
       this.audioCtx.play();
       this.playing = true;
       setTimeout(() => {
         if (!this.playStarted) {
-          common_vendor.index.__f__("log", "at pages/detail/detail.vue:329", "[AUDIO] 警告：play() 后 600ms 仍未触发 onPlay，可能被真机拦截或解码失败（onError 见上）");
+          common_vendor.index.__f__("log", "at pages/detail/detail.vue:332", "[AUDIO] 警告：play() 后 600ms 仍未触发 onPlay，可能被真机拦截或解码失败（onError 见上）");
         }
       }, 600);
     },

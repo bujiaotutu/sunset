@@ -8051,6 +8051,14 @@ const createSubpackageApp = initCreateSubpackageApp();
 }
 const pages = [
   {
+    path: "pages/index/index",
+    style: {
+      navigationBarTitleText: "尽薪",
+      navigationBarBackgroundColor: "#17171F",
+      navigationBarTextStyle: "white"
+    }
+  },
+  {
     path: "pages/login/login",
     style: {
       navigationBarTitleText: "尽薪",
@@ -8061,14 +8069,6 @@ const pages = [
     path: "pages/setup/setup",
     style: {
       navigationBarTitleText: "设置生日",
-      navigationBarBackgroundColor: "#17171F",
-      navigationBarTextStyle: "white"
-    }
-  },
-  {
-    path: "pages/index/index",
-    style: {
-      navigationBarTitleText: "尽薪",
       navigationBarBackgroundColor: "#17171F",
       navigationBarTextStyle: "white"
     }
@@ -8428,7 +8428,7 @@ class v {
 function I(e2) {
   return e2 && "string" == typeof e2 ? JSON.parse(e2) : e2;
 }
-const S = true, b = "mp-weixin", A = I(define_process_env_UNI_SECURE_NETWORK_CONFIG_default), T = b, C = I('{"address":["127.0.0.1","192.168.1.53","192.168.98.1","192.168.198.1"],"servePort":7001,"debugPort":9001,"initialLaunchType":"remote","skipFiles":["<node_internals>/**","D:/WorkerTools/HBuilderX/plugins/unicloud/**/*.js"]}'), P = I('[{"provider":"alipay","spaceName":"bjtt-wx","spaceId":"env-00jy6g9pj9t8","spaceAppId":"2021004165615843","accessKey":"jaUud6xDeFA4r4MC","secretKey":"95aPZ4t5S5zF09EI","endpoint":"https://env-00jy6g9pj9t8.api-hz.cloudbasefunction.cn","failoverEndpoint":""}]') || [];
+const S = true, b = "mp-weixin", A = I(define_process_env_UNI_SECURE_NETWORK_CONFIG_default), T = b, C = I('{"address":["127.0.0.1","192.168.1.53","192.168.98.1","192.168.198.1"],"servePort":7000,"debugPort":9000,"initialLaunchType":"remote","skipFiles":["<node_internals>/**","D:/WorkerTools/HBuilderX/plugins/unicloud/**/*.js"]}'), P = I('[{"provider":"alipay","spaceName":"bjtt-wx","spaceId":"env-00jy6g9pj9t8","spaceAppId":"2021004165615843","accessKey":"jaUud6xDeFA4r4MC","secretKey":"95aPZ4t5S5zF09EI","endpoint":"https://env-00jy6g9pj9t8.api-hz.cloudbasefunction.cn","failoverEndpoint":""}]') || [];
 let E = "";
 try {
   E = "__UNI__LIFECOUNTDOWN";

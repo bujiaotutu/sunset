@@ -11,6 +11,8 @@ const _sfc_main = {
     };
   },
   onShow() {
+    if (!utils_auth.requireLogin({ onCancel: () => common_vendor.index.switchTab({ url: "/pages/index/index" }) }))
+      return;
     this.loadSettings();
   },
   methods: {

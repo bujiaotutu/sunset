@@ -1,6 +1,7 @@
 "use strict";
 const common_vendor = require("../../common/vendor.js");
 const utils_api = require("../../utils/api.js");
+const utils_auth = require("../../utils/auth.js");
 const utils_date = require("../../utils/date.js");
 const utils_current = require("../../utils/current.js");
 const _sfc_main = {
@@ -15,6 +16,8 @@ const _sfc_main = {
     };
   },
   onShow() {
+    if (!utils_auth.requireLogin({ onCancel: () => common_vendor.index.switchTab({ url: "/pages/index/index" }) }))
+      return;
     this.page = 1;
     this.hasMore = true;
     this.loadList(true);

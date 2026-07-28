@@ -105,7 +105,7 @@
 
 <script>
 import { callCloud } from '@/utils/api'
-import { getUserInfo } from '@/utils/auth'
+import { getUserInfo, requireLogin } from '@/utils/auth'
 
 const VIDEO_MAX = 15 // 视频最长秒数
 const AUDIO_MAX = 30 // 语音最长秒数（毫秒用 30000）
@@ -147,11 +147,9 @@ export default {
     }
   },
   onLoad() {
+    // 未登录软拦截：弹窗提示，确认跳登录页，取消返回首页（不再硬跳）
+    if (!requireLogin({ onCancel: () => uni.navigateBack() })) return
     const user = getUserInfo()
-    if (!user) {
-      uni.reLaunch({ url: '/pages/login/login' })
-      return
-    }
     if (!user.is_initialized) {
       uni.reLaunch({ url: '/pages/setup/setup' })
       return

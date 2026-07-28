@@ -18,6 +18,11 @@
 ## 页面结构
 login → setup → index(首页倒计时) → create(语音/视频/文字) → timeline(时光轴) → detail(详情) → settings(设置)
 
+## 导航与登录策略
+- 启动页 = index（pages.json 中 `pages` 数组首项决定入口；审核合规：未登录可先浏览，点功能再弹窗登录）
+- 未登录访问功能：调用 `requireLogin()`（utils/auth.js）→ 弹自定义登录弹窗（复用 utils/dialog 的 modal/app-dialog 体系，非 uni.showModal），确认→reLaunch 登录页；tab 页取消→switchTab 回首页，navigateTo 页取消→navigateBack
+- 已无「一进 app 就强制跳登录」的硬 reLaunch；硬拦截仅保留在「已登录但未初始化生日→setup」
+
 ## 已确认事项
 - 微信小程序名称：尽薪
 - 微信小程序 AppID：wxda7e4b5544733790

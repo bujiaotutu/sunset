@@ -50,7 +50,7 @@
 
 <script>
 import { callCloud } from '@/utils/api'
-import { logout } from '@/utils/auth'
+import { logout, requireLogin } from '@/utils/auth'
 
 export default {
   data() {
@@ -61,6 +61,8 @@ export default {
     }
   },
   onShow() {
+    // 未登录拦截：弹窗提示前往登录；取消则回到首页
+    if (!requireLogin({ onCancel: () => uni.switchTab({ url: '/pages/index/index' }) })) return
     this.loadSettings()
   },
   methods: {
