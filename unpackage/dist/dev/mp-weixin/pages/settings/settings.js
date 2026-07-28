@@ -80,10 +80,8 @@ function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
     d: common_vendor.o((...args) => $options.onSlide && $options.onSlide(...args), "40"),
     e: common_vendor.o((...args) => $options.onSlide && $options.onSlide(...args), "ef"),
     f: common_vendor.o((...args) => $options.onSave && $options.onSave(...args), "ae"),
-    g: $data.bypassLock,
-    h: common_vendor.o((...args) => $options.onToggleBypass && $options.onToggleBypass(...args), "ca"),
-    i: common_vendor.t($data.about),
-    j: common_vendor.o((...args) => $options.onLogout && $options.onLogout(...args), "cc")
+    g: common_vendor.t($data.about),
+    h: common_vendor.o((...args) => $options.onLogout && $options.onLogout(...args), "0f")
   };
 }
 const MiniProgramPage = /* @__PURE__ */ common_vendor._export_sfc(_sfc_main, [["render", _sfc_render], ["__scopeId", "data-v-7fad0a1c"]]);

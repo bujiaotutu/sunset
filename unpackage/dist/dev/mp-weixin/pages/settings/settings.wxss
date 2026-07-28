@@ -86,7 +86,7 @@
   white-space: pre-wrap;
 }
 .logout.data-v-7fad0a1c {
-  margin-top: 40rpx;
+  margin-top: 180rpx;
   background: var(--surface);
   border-radius: var(--radius);
   padding: 36rpx;

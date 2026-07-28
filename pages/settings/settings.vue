@@ -25,13 +25,13 @@
         <button class="save-btn" hover-class="save-hover" @click="onSave">保存设置</button>
       </view>
 
-      <view class="bypass-row">
+      <!-- <view class="bypass-row">
         <view class="bypass-text">
           <text class="bypass-label">测试模式 · 跳过时间锁</text>
           <text class="bypass-sub">开启后，锁定的消息立即可查看（仅用于调试）</text>
         </view>
         <switch :checked="bypassLock" color="#D4A857" @change="onToggleBypass" />
-      </view>
+      </view> -->
     </view>
 
     <view class="section">
@@ -217,7 +217,7 @@ export default {
 }
 
 .logout {
-  margin-top: 40rpx;
+  margin-top: 180rpx;
   background: var(--surface);
   border-radius: var(--radius);
   padding: 36rpx;
