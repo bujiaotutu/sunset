@@ -2,16 +2,22 @@
 const common_vendor = require("../../common/vendor.js");
 const utils_current = require("../../utils/current.js");
 const utils_date = require("../../utils/date.js");
+const _mediaCache = /* @__PURE__ */ Object.create(null);
 const _sfc_main = {
   data() {
     return {
       msg: null,
       playing: false,
       audioCtx: null,
+      audioUrl: "",
+      audioLocalPath: "",
+      audioDownloading: false,
       daysAgo: 0,
       videoUrl: "",
       currentTime: 0,
       duration: 0,
+      pendingPlay: false,
+      playStarted: false,
       bars: [20, 36, 28, 44, 32, 50, 24, 40, 30, 46, 22, 38, 28, 42, 26, 34]
     };
   },
@@ -23,8 +29,13 @@ const _sfc_main = {
     }
     this.msg = m;
     this.daysAgo = Math.max(0, Math.floor((Date.now() - m.createTime) / 864e5));
+    try {
+      common_vendor.index.setInnerAudioOption && common_vendor.index.setInnerAudioOption({ obeyMuteSwitch: false, mixWithOther: false });
+    } catch (e) {
+    }
     if (m.type === "audio" && !m.isLocked) {
-      this.prepareAudio(m.audioFileId);
+      common_vendor.index.__f__("log", "at pages/detail/detail.vue:125", "[AUDIO] onLoad 音频消息, audioFileId=", m.audioFileId, "audioDuration=", m.audioDuration);
+      this.initAudio(m.audioFileId);
     }
     if (m.type === "video" && !m.isLocked) {
       this.prepareVideo(m.videoFileId);
@@ -38,45 +49,127 @@ const _sfc_main = {
   },
   methods: {
     formatDateCn: utils_date.formatDateCn,
-    async prepareAudio(fileId) {
+    async fetchAudioUrl(fileId) {
+      common_vendor.index.__f__("log", "at pages/detail/detail.vue:143", "[AUDIO] fetchAudioUrl 开始, fileId=", fileId);
+      if (this.audioUrl) {
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:145", "[AUDIO] fetchAudioUrl 已有缓存 url，跳过");
+        return;
+      }
       try {
         const res = await common_vendor.wr.getTempFileURL({ fileList: [fileId] });
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:150", "[AUDIO] getTempFileURL 返回:", JSON.stringify(res));
         const url = res.fileList && res.fileList[0] && res.fileList[0].tempFileURL;
         if (!url) {
           this.$toast("音频地址获取失败");
+          common_vendor.index.__f__("log", "at pages/detail/detail.vue:154", "[AUDIO] 地址为空！fileList=", JSON.stringify(res && res.fileList));
           return;
         }
-        const ctx = common_vendor.index.createInnerAudioContext();
-        ctx.obeyMuteSwitch = false;
-        ctx.src = url;
-        ctx.onCanplay(() => {
-          this.duration = ctx.duration || this.msg.audioDuration || 0;
-        });
-        ctx.onTimeUpdate(() => {
-          this.currentTime = ctx.currentTime || 0;
-        });
-        ctx.onPlay(() => {
-          this.playing = true;
-        });
-        ctx.onPause(() => {
-          this.playing = false;
-        });
-        ctx.onEnded(() => {
-          this.playing = false;
-          this.currentTime = 0;
-        });
-        ctx.onError((err) => {
-          this.playing = false;
-          this.$toast("音频播放失败：" + (err && err.errMsg ? err.errMsg : "未知错误"));
-        });
-        this.audioCtx = ctx;
+        this.audioUrl = url;
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:158", "[AUDIO] 取到播放地址:", url.slice(0, 80) + "...");
       } catch (e) {
         this.$toast("音频加载失败");
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:161", "[AUDIO] fetchAudioUrl 异常:", JSON.stringify(e));
       }
+    },
+    async initAudio(fileId) {
+      const cached = _mediaCache[fileId];
+      if (cached && this._fileExists(cached)) {
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:168", "[AUDIO] 复用本地缓存音频:", cached);
+        this.audioLocalPath = cached;
+        if (!this.audioCtx)
+          this.createAudioCtx(cached);
+        return;
+      }
+      await this.fetchAudioUrl(fileId);
+      if (!this.audioUrl)
+        return;
+      await this.downloadAudio(this.audioUrl, fileId);
+      if (this.audioLocalPath && !this.audioCtx) {
+        this.createAudioCtx(this.audioLocalPath);
+      }
+    },
+    _fileExists(p) {
+      try {
+        common_vendor.index.getFileSystemManager().accessSync(p);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+    async downloadAudio(url, fileId) {
+      if (this.audioLocalPath && this._fileExists(this.audioLocalPath)) {
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:194", "[AUDIO] downloadAudio 已有本地文件，跳过");
+        return;
+      }
+      this.audioDownloading = true;
+      try {
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:199", "[AUDIO] downloadFile 开始, url=", url.slice(0, 60));
+        const dl = await common_vendor.index.downloadFile({ url });
+        if (dl.statusCode !== 200) {
+          this.$toast("音频下载失败");
+          common_vendor.index.__f__("log", "at pages/detail/detail.vue:203", "[AUDIO] downloadFile 非200:", dl.statusCode);
+          return;
+        }
+        this.audioLocalPath = dl.tempFilePath;
+        _mediaCache[fileId] = dl.tempFilePath;
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:208", "[AUDIO] downloadFile 完成, local=", dl.tempFilePath);
+      } catch (e) {
+        this.$toast("音频下载失败");
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:211", "[AUDIO] downloadFile 异常:", JSON.stringify(e));
+      } finally {
+        this.audioDownloading = false;
+      }
+    },
+    createAudioCtx(url) {
+      common_vendor.index.__f__("log", "at pages/detail/detail.vue:217", "[AUDIO] createAudioCtx 创建, src=", url.slice(0, 80) + "...");
+      const ctx = common_vendor.index.createInnerAudioContext();
+      ctx.obeyMuteSwitch = false;
+      ctx.src = url;
+      ctx.onCanplay(() => {
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:223", "[AUDIO] onCanplay 触发, ctx.duration=", ctx.duration);
+        this.duration = ctx.duration || this.msg.audioDuration || 0;
+        if (this.pendingPlay) {
+          common_vendor.index.__f__("log", "at pages/detail/detail.vue:227", "[AUDIO] onCanplay 内补 play (pendingPlay)");
+          ctx.play();
+          this.playing = true;
+          this.pendingPlay = false;
+        }
+      });
+      ctx.onTimeUpdate(() => {
+        this.currentTime = ctx.currentTime || 0;
+      });
+      ctx.onPlay(() => {
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:237", "[AUDIO] onPlay 触发 -> 播放中");
+        this.playing = true;
+        this.playStarted = true;
+      });
+      ctx.onPause(() => {
+        this.playing = false;
+      });
+      ctx.onEnded(() => {
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:243", "[AUDIO] onEnded 触发");
+        this.playing = false;
+        this.currentTime = 0;
+      });
+      ctx.onError((err) => {
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:248", "[AUDIO] onError 触发:", JSON.stringify(err));
+        this.playing = false;
+        this.$toast("音频播放失败：" + (err && err.errMsg ? err.errMsg : "未知错误"));
+      });
+      ctx.onStop(() => {
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:252", "[AUDIO] onStop 触发");
+      });
+      this.audioCtx = ctx;
     },
     async prepareVideo(fileId) {
       if (!fileId) {
         this.$toast("视频未找到");
+        return;
+      }
+      const cached = _mediaCache["v:" + fileId];
+      if (cached) {
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:263", "[VIDEO] 复用缓存地址");
+        this.videoUrl = cached;
         return;
       }
       try {
@@ -87,6 +180,7 @@ const _sfc_main = {
           return;
         }
         this.videoUrl = url;
+        _mediaCache["v:" + fileId] = url;
       } catch (e) {
         this.$toast("视频加载失败");
       }
@@ -94,18 +188,52 @@ const _sfc_main = {
     onVideoError() {
       this.$toast("视频播放失败，请重试");
     },
-    togglePlay() {
-      if (!this.audioCtx) {
-        this.$toast("音频加载中，请稍候");
+    async togglePlay() {
+      common_vendor.index.__f__("log", "at pages/detail/detail.vue:285", "[AUDIO] togglePlay 点击, playing=", this.playing, "audioCtx=", !!this.audioCtx, "local=", !!this.audioLocalPath, "downloading=", this.audioDownloading);
+      if (this.playing) {
+        this.audioCtx && this.audioCtx.pause();
+        this.playing = false;
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:289", "[AUDIO] 暂停");
         return;
       }
-      if (this.playing) {
-        this.audioCtx.pause();
-        this.playing = false;
-      } else {
-        this.audioCtx.play();
-        this.playing = true;
+      if (this.audioCtx && this.audioLocalPath) {
+        this._doPlay();
+        return;
       }
+      if (this.audioLocalPath) {
+        this.createAudioCtx(this.audioLocalPath);
+        this._doPlay();
+        return;
+      }
+      if (this.audioDownloading || !this.audioUrl) {
+        this.pendingPlay = true;
+        if (!this.audioUrl)
+          this.initAudio(this.msg.audioFileId);
+        this.$toast("音频准备中…");
+        common_vendor.index.__f__("log", "at pages/detail/detail.vue:309", "[AUDIO] 准备中，已置 pendingPlay");
+        return;
+      }
+      this.pendingPlay = true;
+      this.downloadAudio(this.audioUrl, this.msg.audioFileId).then(() => {
+        if (!this.pendingPlay)
+          return;
+        if (this.audioLocalPath && !this.audioCtx)
+          this.createAudioCtx(this.audioLocalPath);
+        if (this.audioCtx)
+          this._doPlay();
+      });
+      this.$toast("音频准备中…");
+    },
+    _doPlay() {
+      this.playStarted = false;
+      common_vendor.index.__f__("log", "at pages/detail/detail.vue:323", "[AUDIO] 调用 play(), src=", this.audioCtx.src && this.audioCtx.src.slice(0, 60));
+      this.audioCtx.play();
+      this.playing = true;
+      setTimeout(() => {
+        if (!this.playStarted) {
+          common_vendor.index.__f__("log", "at pages/detail/detail.vue:329", "[AUDIO] 警告：play() 后 600ms 仍未触发 onPlay，可能被真机拦截或解码失败（onError 见上）");
+        }
+      }, 600);
     },
     onSeek(e) {
       const t = e.detail.value;
@@ -148,29 +276,31 @@ function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
     l: common_vendor.o((...args) => $options.onVideoError && $options.onVideoError(...args), "93")
   }, {
     m: common_vendor.t($data.msg.videoDuration)
-  }) : {
+  }) : common_vendor.e({
     n: common_vendor.t($data.playing ? "❚❚" : "▶"),
-    o: common_vendor.o((...args) => $options.togglePlay && $options.togglePlay(...args), "a3"),
-    p: common_vendor.f($data.bars, (b, i, i0) => {
+    o: common_vendor.o((...args) => $options.togglePlay && $options.togglePlay(...args), "09"),
+    p: $data.audioDownloading
+  }, $data.audioDownloading ? {} : {
+    q: common_vendor.f($data.bars, (b, i, i0) => {
       return {
         a: i,
         b: b * ($data.playing ? 1 : 0.6) + "rpx"
       };
     }),
-    q: $data.playing ? 1 : 0.5,
-    r: common_vendor.t($options.formatTime($data.currentTime)),
-    s: $data.currentTime,
-    t: $data.duration || $data.msg.audioDuration || 0,
-    v: common_vendor.o((...args) => $options.onSeek && $options.onSeek(...args), "66"),
-    w: common_vendor.o((...args) => $options.onSeek && $options.onSeek(...args), "3f"),
-    x: common_vendor.t($options.formatTime($data.duration || $data.msg.audioDuration))
-  }, {
+    r: $data.playing ? 1 : 0.5,
+    s: common_vendor.t($options.formatTime($data.currentTime)),
+    t: $data.currentTime,
+    v: $data.duration || $data.msg.audioDuration || 0,
+    w: common_vendor.o((...args) => $options.onSeek && $options.onSeek(...args), "67"),
+    x: common_vendor.o((...args) => $options.onSeek && $options.onSeek(...args), "b1"),
+    y: common_vendor.t($options.formatTime($data.duration || $data.msg.audioDuration))
+  }), {
     g: $data.msg.type === "text",
     i: $data.msg.type === "video",
-    y: common_vendor.t($data.daysAgo),
-    z: !$data.msg.isLocked
+    z: common_vendor.t($data.daysAgo),
+    A: !$data.msg.isLocked
   }, !$data.msg.isLocked ? {
-    A: common_vendor.t($options.formatDateCn($data.msg.date))
+    B: common_vendor.t($options.formatDateCn($data.msg.date))
   } : {}) : {});
 }
 const MiniProgramPage = /* @__PURE__ */ common_vendor._export_sfc(_sfc_main, [["render", _sfc_render], ["__scopeId", "data-v-eca06f3c"]]);

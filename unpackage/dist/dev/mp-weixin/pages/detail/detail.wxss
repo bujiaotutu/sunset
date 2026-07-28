@@ -114,6 +114,16 @@
   gap: 18rpx;
   min-width: 0;
 }
+.audio-loading.data-v-eca06f3c {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.al-text.data-v-eca06f3c {
+  font-size: 26rpx;
+  color: var(--text-2);
+}
 .progress-row.data-v-eca06f3c {
   display: flex;
   align-items: center;

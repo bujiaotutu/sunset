@@ -114,9 +114,10 @@
 .cam.data-v-98f0e4ec,
 .video-preview.data-v-98f0e4ec {
   width: 100%;
-  height: 720rpx;
+  height: 700rpx;
   border-radius: 24rpx;
   background: #000;
+  margin-bottom: 16rpx;
 }
 .video-preview.data-v-98f0e4ec {
   object-fit: contain;

@@ -64,7 +64,7 @@
           <block v-else-if="videoState === 'recording'">
             <view class="rec-dot"></view>
             <text class="rec-time">{{ videoSeconds }}″</text>
-            <view class="rec-stop-btn" hover-class="submit-hover" @click="stopVideo">结束录像</view>
+            <view class="rec-stop-btn" hover-class="submit-hover" @click="stopVideo()">结束录像</view>
             <text class="hint">点击上方按钮结束，或 15 秒后自动停止</text>
           </block>
 
@@ -134,7 +134,9 @@ export default {
       recTimer: null,
       audioCtx: null,
       videoTimer: null,
-      videoAutoStop: null
+      videoAutoStop: null,
+      audioAborted: false,
+      videoAborted: false
     }
   },
   computed: {
@@ -183,6 +185,8 @@ export default {
       })
       this.recorder.onStop((res) => {
         clearInterval(this.recTimer)
+        // 切换功能时主动丢弃（aborted），不回写为 recorded
+        if (this.audioAborted) return
         this.tempFilePath = res.tempFilePath
         this.recSeconds = Math.max(1, Math.round((res.duration || 0) / 1000))
         this.audioState = 'recorded'
@@ -229,16 +233,23 @@ export default {
     async startRecord() {
       const ok = await this.ensureRecordAuth()
       if (!ok) return
-      // 低码率 + 单声道，从源头压缩体积
+      // 真机兼容关键结论（多轮实测）：
+      // ① 用 aac 录音→存云端后，uniCloud CDN 对 .aac 返回的 Content-Type 非 audio/*，
+      //    真机 InnerAudioContext 按 Content-Type 选解码器 → AAC 字节被当成未知格式 → 解码失败(onPlay 不触发)；
+      //    而本地临时文件靠"内容嗅探"解码，所以 create 页本地能放、detail 页云端放不出。
+      // ② 改用标准 MP3（44.1k / 128k 单声道）：MP3 各端最通用，CDN 返回 audio/mpeg，真机直接解码，
+      //    本地/云端均可正常播放；早年 errCode:62 是 16k 采样率过小导致，标准 44.1k 不受影响。
+      // ③ 扩展名必须与编码一致（.mp3 配 MP3），否则云端同样放不出。
       this.recorder.start({
         duration: AUDIO_MAX * 1000,
         format: 'mp3',
-        sampleRate: 16000,
+        sampleRate: 44100,
         numberOfChannels: 1,
-        encodeBitRate: 48000
+        encodeBitRate: 128000
       })
     },
     stopRecord() {
+      this.audioAborted = false
       if (this.audioState === 'recording') {
         this.recorder.stop()
       }
@@ -330,6 +341,7 @@ export default {
         return
       }
       this.videoSeconds = 0
+      this.videoAborted = false
       this.videoState = 'recording'
       this.cameraCtx.startRecord({
         success: () => {
@@ -349,12 +361,16 @@ export default {
         }
       })
     },
-    stopVideo() {
+    stopVideo(aborted = false) {
+      // 防御：@click 可能把事件对象作为第一个参数传入，需排除非布尔值
+      this.videoAborted = aborted === true
       if (this.videoState !== 'recording' || !this.cameraCtx) return
       clearInterval(this.videoTimer)
       clearTimeout(this.videoAutoStop)
       this.cameraCtx.stopRecord({
         success: (res) => {
+          // 切换功能时主动丢弃（aborted），不保存这条录制
+          if (this.videoAborted) return
           // 关键：stopRecord 返回的是 tempVideoPath，不是 tempFilePath
           const path = res.tempVideoPath || res.tempFilePath
           this.videoPath = path
@@ -362,6 +378,7 @@ export default {
           this.videoState = 'recorded'
         },
         fail: () => {
+          if (this.videoAborted) return
           this.videoState = 'idle'
           this.$toast('录像保存失败')
         }
@@ -392,26 +409,42 @@ export default {
     /* ---------------- 通用 ---------------- */
     switchTab(t) {
       if (this.todayRecorded) return
-      if (t === 'text') {
-        this.stopPlay()
-        this.stopVideoIfRecording()
-      }
-      if (t === 'audio') {
-        this.stopVideoIfRecording()
-      }
+      if (t === this.tab) return
+      // 优化：录制中切换顶部功能，自动结束当前录制并清理上一路残留，
+      // 避免切换赛道后误封存旧内容
+      this.endLeavingTab()
       this.tab = t
       if (t === 'video') this.ensureCamera()
     },
-    stopVideoIfRecording() {
-      if (this.videoState === 'recording') this.stopVideo()
-      clearInterval(this.videoTimer)
-      clearTimeout(this.videoAutoStop)
+    // 结束并清理「当前所在 tab」的会话：录制中自动停止 + 丢弃已录残留
+    endLeavingTab() {
+      if (this.tab === 'audio') {
+        if (this.audioState === 'recording') {
+          // 直接停录制并标记为丢弃，onStop 回调会跳过回写
+          this.audioAborted = true
+          this.recorder.stop()
+        }
+        this.stopPlay()
+        this.audioState = 'idle'
+        this.tempFilePath = ''
+        this.recSeconds = 0
+      } else if (this.tab === 'video') {
+        // aborted=true：异步回调不会把这条录制保存为 recorded
+        this.stopVideo(true)
+        this.videoState = 'idle'
+        this.videoPath = ''
+        this.videoDuration = 0
+        this.videoSeconds = 0
+      }
     },
     async onSubmit() {
       this.$showLoading('封存中')
       try {
         const user = getUserInfo()
         if (this.tab === 'audio') {
+          // 录音为 MP3（见 startRecord 的 format:'mp3'），扩展名保持一致存 .mp3。
+          // 云端 CDN 返回 audio/mpeg，真机 InnerAudioContext 能正常解码，
+          // 解决"本地能放、云端放不出"（aac 经 CDN 时 Content-Type 非 audio/* 导致解码失败）。
           const cloudPath = `audio/${user._id || user.openid}_${Date.now()}.mp3`
           const upRes = await uniCloud.uploadFile({
             filePath: this.tempFilePath,
@@ -596,9 +629,10 @@ export default {
 .cam,
 .video-preview {
   width: 100%;
-  height: 720rpx;
+  height: 700rpx;
   border-radius: 24rpx;
   background: #000;
+  margin-bottom: 16rpx;
 }
 
 .video-preview {

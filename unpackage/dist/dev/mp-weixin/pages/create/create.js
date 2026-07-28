@@ -30,7 +30,9 @@ const _sfc_main = {
       recTimer: null,
       audioCtx: null,
       videoTimer: null,
-      videoAutoStop: null
+      videoAutoStop: null,
+      audioAborted: false,
+      videoAborted: false
     };
   },
   computed: {
@@ -79,6 +81,8 @@ const _sfc_main = {
       });
       this.recorder.onStop((res) => {
         clearInterval(this.recTimer);
+        if (this.audioAborted)
+          return;
         this.tempFilePath = res.tempFilePath;
         this.recSeconds = Math.max(1, Math.round((res.duration || 0) / 1e3));
         this.audioState = "recorded";
@@ -131,12 +135,13 @@ const _sfc_main = {
       this.recorder.start({
         duration: AUDIO_MAX * 1e3,
         format: "mp3",
-        sampleRate: 16e3,
+        sampleRate: 44100,
         numberOfChannels: 1,
-        encodeBitRate: 48e3
+        encodeBitRate: 128e3
       });
     },
     stopRecord() {
+      this.audioAborted = false;
       if (this.audioState === "recording") {
         this.recorder.stop();
       }
@@ -230,6 +235,7 @@ const _sfc_main = {
         return;
       }
       this.videoSeconds = 0;
+      this.videoAborted = false;
       this.videoState = "recording";
       this.cameraCtx.startRecord({
         success: () => {
@@ -249,19 +255,24 @@ const _sfc_main = {
         }
       });
     },
-    stopVideo() {
+    stopVideo(aborted = false) {
+      this.videoAborted = aborted === true;
       if (this.videoState !== "recording" || !this.cameraCtx)
         return;
       clearInterval(this.videoTimer);
       clearTimeout(this.videoAutoStop);
       this.cameraCtx.stopRecord({
         success: (res) => {
+          if (this.videoAborted)
+            return;
           const path = res.tempVideoPath || res.tempFilePath;
           this.videoPath = path;
           this.videoDuration = Math.max(1, Math.round((res.duration || 0) / 1e3));
           this.videoState = "recorded";
         },
         fail: () => {
+          if (this.videoAborted)
+            return;
           this.videoState = "idle";
           this.$toast("录像保存失败");
         }
@@ -292,22 +303,31 @@ const _sfc_main = {
     switchTab(t) {
       if (this.todayRecorded)
         return;
-      if (t === "text") {
-        this.stopPlay();
-        this.stopVideoIfRecording();
-      }
-      if (t === "audio") {
-        this.stopVideoIfRecording();
-      }
+      if (t === this.tab)
+        return;
+      this.endLeavingTab();
       this.tab = t;
       if (t === "video")
         this.ensureCamera();
     },
-    stopVideoIfRecording() {
-      if (this.videoState === "recording")
-        this.stopVideo();
-      clearInterval(this.videoTimer);
-      clearTimeout(this.videoAutoStop);
+    // 结束并清理「当前所在 tab」的会话：录制中自动停止 + 丢弃已录残留
+    endLeavingTab() {
+      if (this.tab === "audio") {
+        if (this.audioState === "recording") {
+          this.audioAborted = true;
+          this.recorder.stop();
+        }
+        this.stopPlay();
+        this.audioState = "idle";
+        this.tempFilePath = "";
+        this.recSeconds = 0;
+      } else if (this.tab === "video") {
+        this.stopVideo(true);
+        this.videoState = "idle";
+        this.videoPath = "";
+        this.videoDuration = 0;
+        this.videoSeconds = 0;
+      }
     },
     async onSubmit() {
       this.$showLoading("封存中");
@@ -408,16 +428,16 @@ function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
     x: common_vendor.o((...args) => $options.startVideo && $options.startVideo(...args), "98")
   } : $data.videoState === "recording" ? {
     z: common_vendor.t($data.videoSeconds),
-    A: common_vendor.o((...args) => $options.stopVideo && $options.stopVideo(...args), "9d")
+    A: common_vendor.o(($event) => $options.stopVideo(), "2b")
   } : {
-    B: common_vendor.o((...args) => $options.resetVideo && $options.resetVideo(...args), "6f")
+    B: common_vendor.o((...args) => $options.resetVideo && $options.resetVideo(...args), "f1")
   }, {
     y: $data.videoState === "recording"
   }) : common_vendor.e({
     C: !$data.todayRecorded
   }, !$data.todayRecorded ? {
     D: $data.textContent,
-    E: common_vendor.o(($event) => $data.textContent = $event.detail.value, "d7")
+    E: common_vendor.o(($event) => $data.textContent = $event.detail.value, "1c")
   } : {}, {
     F: !$data.todayRecorded
   }, !$data.todayRecorded ? {
@@ -430,7 +450,7 @@ function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
     I: common_vendor.t($data.lockYears),
     J: !$options.canSubmit ? 1 : "",
     K: !$options.canSubmit,
-    L: common_vendor.o((...args) => $options.onSubmit && $options.onSubmit(...args), "35")
+    L: common_vendor.o((...args) => $options.onSubmit && $options.onSubmit(...args), "fa")
   } : {});
 }
 const MiniProgramPage = /* @__PURE__ */ common_vendor._export_sfc(_sfc_main, [["render", _sfc_render], ["__scopeId", "data-v-98f0e4ec"]]);
